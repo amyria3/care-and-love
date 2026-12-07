@@ -1,0 +1,367 @@
+@import url("https://fonts.googleapis.com/css2?family=Jersey+10&family=Kantumruy+Pro&display=swap");
+
+html {
+    font-size: 16px;
+}
+
+h1, h2, h3, h4, h5, h6, p {
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+        /*Primitive Colors*/
+    --color-almost-black: #121212;
+    --color-yellowish-white: #FFFCF2;
+    --color-blueish-gray: #A0A9B0;
+    --color-light-gray: #EEECE5;
+    --color-transparent: transparent;
+    --color-signal-green: #00FF37;
+
+        /* Primitive Scale */
+    --size-0: 0;
+    --size-1: 0.25rem;
+    --size-2: 0.5rem;
+    --size-3: 0.75rem;
+    --size-4: 1rem;
+    --size-5: 1.25rem;
+    --size-6: 1.5rem;
+    --size-7: 1.75rem;
+    --size-8: 2rem;
+    --size-9: 2.25rem;
+    --size-10: 2.5rem;
+    --size-compact: 0.625rem;
+
+        /*Primitive Font Family*/
+    --font-family-accent: 'Jersey 10', monospace;
+    --font-family-default: 'Kantumruy Pro', sans-serif;
+
+        /*Primitive Font Weight*/
+    --font-weight-regular: 400;
+
+        /* Semantische Scale */
+    --size-xs: var(--size-1);
+    --size-sm: var(--size-2);
+    --size-md: var(--size-4);
+    --size-lg: var(--size-6);
+    --size-xl: var(--size-8);
+
+    --space-none: var(--size-0);
+    --space-xs: var(--size-xs);
+    --space-sm: var(--size-sm);
+    --space-md: var(--size-md);
+    --space-lg: var(--size-lg);
+    --space-xl: var(--size-xl);
+
+    --font-size-xs: var(--size-xs);
+    --font-size-sm: var(--size-sm);
+    --font-size-md: var(--size-md);
+    --font-size-lg: var(--size-lg);
+    --font-size-xl: var(--size-xl);
+
+    --margin-none: var(--space-none);
+    --margin-xs: var(--space-xs);
+    --margin-sm: var(--space-sm);
+    --margin-md: var(--space-md);
+    --margin-lg: var(--space-lg);
+    --margin-xl: var(--space-xl);
+    --margin-compact: var(--size-compact);
+
+    --padding-none: var(--space-none);
+    --padding-xs: var(--space-xs);
+    --padding-sm: var(--space-sm);
+    --padding-md: var(--space-md);
+    --padding-lg: var(--space-lg);
+    --padding-xl: var(--space-xl);
+    --padding-compact: var(--size-compact);
+
+        /* Semantische Farben */
+    --color-surface-primary: var(--yellowish-white);
+    --color-font-primary: var(--almost-black);
+    --color-font-secondary: var(--blueish-gray);
+}
+
+ /*LAYOUT BASIC*/
+.flex-col {
+    display: flex;
+    flex-direction: column;
+}
+
+.flex-col > * {
+    width: 100%;
+}
+
+.flex-row {
+    display: flex;
+    flex-direction: row;
+}
+
+.flex-row-wrap {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.app-container {
+    max-width: 100%;
+    min-height: 100vh;
+    padding: var(--space-lg);
+}
+
+.gap-none {
+    gap: var(--space-none);
+}
+
+.gap-xs {
+    gap: var(--space-xs);
+}
+
+.gap-sm {
+    gap: var(--space-sm);
+}
+
+.gap-md {
+    gap: var(--space-md);
+}
+
+.gap-lg {
+    gap: var(--space-lg);
+}
+
+.gap-xl {
+    gap: var(--space-xl);
+}
+
+.gap-compact {
+    gap: var(--size-compact);
+}
+
+.m-none { margin: var(--margin-none); }
+.m-xs { margin: var(--margin-xs); }
+.m-sm { margin: var(--margin-sm); }
+.m-md { margin: var(--margin-md); }
+.m-lg { margin: var(--margin-lg); }
+.m-xl { margin: var(--margin-xl); }
+.m-compact { margin: var(--margin-compact); }
+
+.mt-none { margin-top: var(--margin-none); }
+.mt-xs { margin-top: var(--margin-xs); }
+.mt-sm { margin-top: var(--margin-sm); }
+.mt-md { margin-top: var(--margin-md); }
+.mt-lg { margin-top: var(--margin-lg); }
+.mt-xl { margin-top: var(--margin-xl); }
+.mt-compact { margin-top: var(--margin-compact); }
+
+.mr-none { margin-right: var(--margin-none); }
+.mr-xs { margin-right: var(--margin-xs); }
+.mr-sm { margin-right: var(--margin-sm); }
+.mr-md { margin-right: var(--margin-md); }
+.mr-lg { margin-right: var(--margin-lg); }
+.mr-xl { margin-right: var(--margin-xl); }
+.mr-compact { margin-right: var(--margin-compact); }
+
+.mb-none { margin-bottom: var(--margin-none); }
+.mb-xs { margin-bottom: var(--margin-xs); }
+.mb-sm { margin-bottom: var(--margin-sm); }
+.mb-md { margin-bottom: var(--margin-md); }
+.mb-lg { margin-bottom: var(--margin-lg); }
+.mb-xl { margin-bottom: var(--margin-xl); }
+.mb-compact { margin-bottom: var(--margin-compact); }
+
+.ml-none { margin-left: var(--margin-none); }
+.ml-xs { margin-left: var(--margin-xs); }
+.ml-sm { margin-left: var(--margin-sm); }
+.ml-md { margin-left: var(--margin-md); }
+.ml-lg { margin-left: var(--margin-lg); }
+.ml-xl { margin-left: var(--margin-xl); }
+.ml-compact { margin-left: var(--margin-compact); }
+
+.p-none { padding: var(--padding-none); }
+.p-xs { padding: var(--padding-xs); }
+.p-sm { padding: var(--padding-sm); }
+.p-md { padding: var(--padding-md); }
+.p-lg { padding: var(--padding-lg); }
+.p-xl { padding: var(--padding-xl); }
+.p-compact { padding: var(--padding-compact); }
+
+.pt-none { padding-top: var(--padding-none); }
+.pt-xs { padding-top: var(--padding-xs); }
+.pt-sm { padding-top: var(--padding-sm); }
+.pt-md { padding-top: var(--padding-md); }
+.pt-lg { padding-top: var(--padding-lg); }
+.pt-xl { padding-top: var(--padding-xl); }
+.pt-compact { padding-top: var(--padding-compact); }
+
+.pr-none { padding-right: var(--padding-none); }
+.pr-xs { padding-right: var(--padding-xs); }
+.pr-sm { padding-right: var(--padding-sm); }
+.pr-md { padding-right: var(--padding-md); }
+.pr-lg { padding-right: var(--padding-lg); }
+.pr-xl { padding-right: var(--padding-xl); }
+.pr-compact { padding-right: var(--padding-compact); }
+
+.pb-none { padding-bottom: var(--padding-none); }
+.pb-xs { padding-bottom: var(--padding-xs); }
+.pb-sm { padding-bottom: var(--padding-sm); }
+.pb-md { padding-bottom: var(--padding-md); }
+.pb-lg { padding-bottom: var(--padding-lg); }
+.pb-xl { padding-bottom: var(--padding-xl); }
+.pb-compact { padding-bottom: var(--padding-compact); }
+
+.pl-none { padding-left: var(--padding-none); }
+.pl-xs { padding-left: var(--padding-xs); }
+.pl-sm { padding-left: var(--padding-sm); }
+.pl-md { padding-left: var(--padding-md); }
+.pl-lg { padding-left: var(--padding-lg); }
+.pl-xl { padding-left: var(--padding-xl); }
+.pl-compact { padding-left: var(--padding-compact); }
+
+.app-title {
+    margin: 0;
+    font-weight: var(--font-weight-regular);
+    font-family: var(--font-family-accent);
+    background: var(--color-surface-primary);
+    font-size: var(--font-size-md);
+    line-height: var(--size-6);
+    color: var(--color-font-primary);
+    text-align: left;
+}
+.app-subtitle {
+    margin: 0;
+    font-weight: var(--font-weight-regular);
+    font-family: var(--font-family-default);
+    background: var(--color-surface-primary);
+    font-size: var(--font-size-md);
+    line-height: var(--size-4);
+    color: var(--color-font-primary);
+    text-align: left;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.app-introduction {
+    flex: 1 1 18rem;
+    min-width: 18rem;
+}
+
+.app-introduction-image {
+    flex: 0 1 30%;
+    width: 30%;
+    min-width: 18rem;
+    max-width: 100%;
+    aspect-ratio: 4 / 3;
+    height: auto;
+    object-fit: cover;
+}
+
+@media (max-width: 42rem) {
+    .app-introduction-image {
+        flex-basis: 100%;
+        width: 100%;
+        min-width: 10rem;
+    }
+}
+
+/*SLIDERS*/
+/* Slider wrapper */
+.irs {
+}
+
+/* Selected track */
+.irs-bar {
+    background: var(--color-surface-primary);
+}
+
+/* Unselected track */
+.irs-line {
+    background: var(--color-light-gray);
+}
+
+/* Handle */
+.irs-handle {
+    border: 1px solid var(--color-font-primary);
+    background: var(--color-font-primary);
+}
+
+/* Current value and labels */
+/* Slider wrapper */
+.irs {
+}
+
+/* Selected track */
+.irs-bar {
+    background: var(--color-surface-primary);
+}
+
+/* Unselected track */
+.irs-line {
+    background: var(--color-light-gray);
+}
+
+/* Handle */
+.irs-handle {
+    border: 1px solid var(--color-font-primary);
+    background: var(--color-font-primary);
+}
+
+/* Current value and labels */
+/* Slider wrapper
+.irs {
+} */
+
+/* Selected track */
+.irs-bar {
+    background: var(--color-surface-primary);
+}
+
+/* Unselected track */
+.irs-line {
+    background: var(--color-light-gray);
+}
+
+/* Handle */
+.irs-handle {
+    border: 1px solid var(--color-font-primary);
+    background: var(--color-font-primary);
+}
+
+/* Current value and labels */
+.irs-single,
+.irs-min,
+.irs-max {
+    color: var(--color-font-primary);
+    background: var(--color-surface-primary);
+}
+
+/* Parameter slider */
+.parameter-slider .irs--shiny .irs-line {
+    background: var(--color-light-gray);
+    border: 0;
+}
+
+.parameter-slider .irs--shiny .irs-bar {
+    background: var(--color-font-primary);
+    border: 0;
+}
+
+.parameter-slider .irs--shiny .irs-handle {
+    border: 1px solid var(--color-font-primary);
+    background: var(--color-font-primary);
+}
+
+.parameter-slider .irs--shiny .irs-single,
+.parameter-slider .irs--shiny .irs-min,
+.parameter-slider .irs--shiny .irs-max {
+    color: var(--color-font-primary);
+    background: var(--color-font-primary);
+}
