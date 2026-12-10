@@ -1,3 +1,17 @@
+## Funktionen, Funktionsaufrufe, Syntax:
+
+Funktionsdefinition, kein Aufruf:
+```first_function <- function(argument_1, argument_2, an_optional_argument=default_value, ...){ }```
+
+Funktionsaufruf, Ergebnis dem Namen any_name zugewiesen:
+```any_name <- first_function_name()```
+
+flex_row_wrap <- function(id, gap, ...) {
+  stopifnot(is.character(id))
+  tags$div(id = id, class = paste("flex-row-wrap", gap), ...)
+}
+
+
 ## Notwendige Struktur, um zu starten:
 
 ```
