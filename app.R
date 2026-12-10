@@ -79,23 +79,27 @@ ui <- fluidPage(
     ),
 
     #Controls
-    flex_row_wrap_span(
+    flex_col_span(
         id = "app-controls",
         gap = "gap-compact",
         class = "mt-md mb-md",
         h2(default_texts$parameter_heading, class = "visually-hidden"),
-        p(default_texts$parameter_instruction),
-        div(
-            class = "parameter-slider wrap-item",
-            CONTROL_SLIDER(
-                componentId = "NumberOfIndividuals",
-                label = default_texts$individuals_label,
-                numericLabel = default_texts$numeric_label,
-                value = 50,
-                min = 0,
-                max = 100
+        flex_row_wrap_div(
+            id = "parameter-sliders",
+            gap = "gap-md",
+            div(
+                class = "parameter-slider wrap-item",
+                CONTROL_SLIDER(
+                    componentId = "NumberOfIndividuals",
+                    label = default_texts$individuals_label,
+                    numericLabel = default_texts$numeric_label,
+                    value = 50,
+                    min = 0,
+                    max = 100
+                )
             )
-        )
+        ),
+        p(default_texts$parameter_instruction)
     )
 )
 
