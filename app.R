@@ -9,7 +9,7 @@ read_gap_classes <- function(css_file = "www/style.css") {
   unique(sub("^\\.", "", treffer))
 }
 
-gap_classes <- read_gap_classes()
+gap_classes <- read_gap_classes() #() => AUFRUF! Sofortige Ausführung beim Laden der App, damit die Klassen in den Layout-Funktionen verfügbar sind
 
 flex_row_wrap <- function(id, gap, ...) {
   gap <- match.arg(gap, choices = gap_classes)
