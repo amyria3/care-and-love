@@ -11,24 +11,37 @@ read_gap_classes <- function(css_file = "www/style.css") {
 
 gap_classes <- read_gap_classes() #() => AUFRUF! Sofortige Ausführung beim Laden der App, damit die Klassen in den Layout-Funktionen verfügbar sind
 
-flex_row_wrap <- function(id, gap, ...) {
+flex_row_div <- function(id, gap, ...) {
+  gap <- match.arg(gap, choices = gap_classes)
+  tags$div(id = id, class = paste("flex-row", gap), ...)
+}
+
+flex_row_wrap_div <- function(id, gap, ...) {
   gap <- match.arg(gap, choices = gap_classes)
   tags$div(id = id, class = paste("flex-row-wrap", gap), ...)
 }
 
-flex_row_wrap <- function(id, gap, ...) {
-    tags$div (id = id, class = "flex-row-wrap", ...)}
-flex_row <- function(id, gap, ...) {
-    tags$div (id = id, gap, class = "flex-row", ...)}
+flex_col_div <- function(id, gap, ...) {
+  gap <- match.arg(gap, choices = gap_classes)
+  tags$div(id = id, class = paste("flex-col", gap), ...)
+}
 
-flex_col <- function(id, gap, ...) {
-    tags$div (id = id, gap, class = "flex-col", ...)}
+flex_row_span <- function(id, gap, ...) {
+  gap <- match.arg(gap, choices = gap_classes)
+  tags$span(id = id, class = paste("flex-row", gap), ...)
+}
 
+flex_row_wrap_span <- function(id, gap, ...) {
+  gap <- match.arg(gap, choices = gap_classes)
+  tags$span(id = id, class = paste("flex-row-wrap", gap), ...)
+}
 
+flex_col_span <- function(id, gap, ...) {
+  gap <- match.arg(gap, choices = gap_classes)
+  tags$span(id = id, class = paste("flex-col", gap), ...)
+}
 
-
-
-
+#CONTENT
 default_texts <-list (
     title = "Care & Life Simulator",
     subtitle = "in Crawl population",
@@ -38,7 +51,7 @@ default_texts <-list (
     parameter_instruction = "Hier können Sie die Parameter der Simulation einstellen.",
     individuals_label = "Anzahl der Individuen",
     numeric_label = "Wert"
- )
+)
 
 #Layout Function for the UI. We use a fluidPage layout, which is a flexible layout that adapts to the size of the browser window. We use a custom CSS file to style the app. The CSS file is located in the www folder and is called style.css. The CSS file is included in the app using the tags$head() function.
 ui <- fluidPage(
@@ -49,33 +62,36 @@ ui <- fluidPage(
     ),
 
     #app-header
-    flex_col(
+    flex_col_div(
         id = "app-header",
-        class = "gap-xs padding-bottom-md",
+        gap = "gap-xs",
+        class = "padding-bottom-md",
         h1(default_texts$title, class = "app-title"),
         p(default_texts$subtitle, class = "app-subtitle")
     ),
 
-    div(
-        class = "flex-row-wrap gap-compact mb-xl",
+    flex_row_wrap_div(
+        id = "app-introduction",
+        gap = "gap-compact",
+        class = "mb-xl",
         p(default_texts$introduction, class = "app-introduction"),
         img(src = "images/crowl.png", class = "app-introduction-image")
     ),
 
     #Controls
-    span(default_texts$parameter_controller, class = "flex-col gap-compact gap-md mt-md mb-md",
+    flex_row_wrap_span(
+        id = "app-controls",
+        gap = "gap-compact",
+        class = "mt-md mb-md",
         h2(default_texts$parameter_heading, class = "visually-hidden"),
         p(default_texts$parameter_instruction),
-        div(
-            class = "parameter-slider",
-            CONTROL_SLIDER(
-                componentId = "NumberOfIndividuals",
-                label = default_texts$individuals_label,
-                numericLabel = default_texts$numeric_label,
-                value = 50,
-                min = 0,
-                max = 100
-            )
+        CONTROL_SLIDER(
+            componentId = "NumberOfIndividuals",
+            label = default_texts$individuals_label,
+            numericLabel = default_texts$numeric_label,
+            value = 50,
+            min = 0,
+            max = 100
         )
     )
 )
