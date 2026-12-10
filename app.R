@@ -1,6 +1,33 @@
 library(shiny)
 source(file="ui_control.R", local=TRUE)
 
+#CUSTOM (MY) LAYOUT:
+# Erlaubte Gap-Klassen aus der CSS-Datei auslesen
+read_gap_classes <- function(css_file = "www/style.css") {
+  css <- paste(readLines(css_file, warn = FALSE), collapse = "\n")
+  treffer <- regmatches(css, gregexpr("\\.gap-[A-Za-z0-9_-]+", css))[[1]]
+  unique(sub("^\\.", "", treffer))
+}
+
+gap_classes <- read_gap_classes()
+
+flex_row_wrap <- function(id, gap, ...) {
+  gap <- match.arg(gap, choices = gap_classes)
+  tags$div(id = id, class = paste("flex-row-wrap", gap), ...)
+}
+
+flex_row_wrap <- function(id, gap, ...) {
+    tags$div (id = id, class = "flex-row-wrap", ...)}
+flex_row <- function(id, gap, ...) {
+    tags$div (id = id, gap, class = "flex-row", ...)}
+
+flex_col <- function(id, gap, ...) {
+    tags$div (id = id, gap, class = "flex-col", ...)}
+
+
+
+
+
 
 default_texts <-list (
     title = "Care & Life Simulator",
@@ -15,18 +42,20 @@ default_texts <-list (
 
 #Layout Function for the UI. We use a fluidPage layout, which is a flexible layout that adapts to the size of the browser window. We use a custom CSS file to style the app. The CSS file is located in the www folder and is called style.css. The CSS file is included in the app using the tags$head() function.
 ui <- fluidPage(
+    class = "flex-col app-container gap-md",
 
     tags$head(
         tags$link(rel = "stylesheet", type = "text/css", href = "style.css")
     ),
-    class = "flex-col app-container gap-compact",
 
-    #Header
-    div(
-        class = "flex-col gap-xs padding-bottom-md",
+    #app-header
+    flex_col(
+        id = "app-header",
+        class = "gap-xs padding-bottom-md",
         h1(default_texts$title, class = "app-title"),
         p(default_texts$subtitle, class = "app-subtitle")
     ),
+
     div(
         class = "flex-row-wrap gap-compact mb-xl",
         p(default_texts$introduction, class = "app-introduction"),

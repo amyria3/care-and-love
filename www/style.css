@@ -17,6 +17,7 @@ h1, h2, h3, h4, h5, h6, p {
     --color-light-gray: #EEECE5;
     --color-transparent: transparent;
     --color-signal-green: #00FF37;
+    --color-mid-gray: #C8C7C5;
 
         /* Primitive Scale */
     --size-0: 0;
@@ -38,6 +39,7 @@ h1, h2, h3, h4, h5, h6, p {
 
         /*Primitive Font Weight*/
     --font-weight-regular: 400;
+    --font-weight-bold: 700;
 
         /* Semantische Scale */
     --size-xs: var(--size-1);
@@ -53,11 +55,12 @@ h1, h2, h3, h4, h5, h6, p {
     --space-lg: var(--size-lg);
     --space-xl: var(--size-xl);
 
-    --font-size-xs: var(--size-xs);
-    --font-size-sm: var(--size-sm);
-    --font-size-md: var(--size-md);
-    --font-size-lg: var(--size-lg);
-    --font-size-xl: var(--size-xl);
+    /* Font sizes = Figma variables font-size/* (eigene Skala, nicht die Abstands-Skala) */
+    --font-size-xs: var(--size-compact); /* 10px */
+    --font-size-sm: var(--size-3);       /* 12px */
+    --font-size-md: var(--size-4);       /* 16px */
+    --font-size-lg: var(--size-6);       /* 24px */
+    --font-size-xl: var(--size-8);       /* 32px */
 
     --margin-none: var(--space-none);
     --margin-xs: var(--space-xs);
@@ -79,6 +82,10 @@ h1, h2, h3, h4, h5, h6, p {
     --color-surface-primary: var(--color-yellowish-white);
     --color-font-primary: var(--color-almost-black);
     --color-font-secondary: var(--color-blueish-gray);
+    --color-surface-placeholder: var(--color-blueish-gray);
+    --color-surface-muted: var(--color-light-gray);
+    --color-control-track: var(--color-mid-gray);
+    --color-control-active: var(--color-signal-green);
 }
 
  /*LAYOUT BASIC*/
@@ -221,8 +228,8 @@ h1, h2, h3, h4, h5, h6, p {
     font-weight: var(--font-weight-regular);
     font-family: var(--font-family-accent);
     background: var(--color-surface-primary);
-    font-size: var(--font-size-md);
-    line-height: var(--size-6);
+    font-size: var(--font-size-lg);
+    line-height: normal;
     color: var(--color-font-primary);
     text-align: left;
 }
@@ -231,8 +238,8 @@ h1, h2, h3, h4, h5, h6, p {
     font-weight: var(--font-weight-regular);
     font-family: var(--font-family-default);
     background: var(--color-surface-primary);
-    font-size: var(--font-size-md);
-    line-height: var(--size-4);
+    font-size: var(--font-size-lg);
+    line-height: normal;
     color: var(--color-font-primary);
     text-align: left;
 }
@@ -250,6 +257,10 @@ h1, h2, h3, h4, h5, h6, p {
 }
 
 .app-introduction {
+    font-family: var(--font-family-default);
+    font-size: var(--font-size-xs);
+    line-height: normal;
+    color: var(--color-font-primary);
     flex: 1 1 18rem;
     min-width: 18rem;
 }
@@ -301,7 +312,7 @@ h1, h2, h3, h4, h5, h6, p {
 }
 
 .parameter-slider .irs--shiny .irs-line {
-    background: var(--color-light-gray);
+    background: var(--color-control-track);
 }
 
 .parameter-slider .irs--shiny .irs-bar {
@@ -310,7 +321,7 @@ h1, h2, h3, h4, h5, h6, p {
 
 .parameter-slider .irs--shiny .irs-handle {
     border: 0;
-    background: var(--color-signal-green);
+    background: var(--color-control-active);
     box-shadow: none;
 }
 
@@ -331,6 +342,30 @@ h1, h2, h3, h4, h5, h6, p {
     left: 0;
     width: 20%;
     height: 10%;
-    background-color: var(--color-bg-primary);
+    background-color: var(--color-surface-primary);
     z-index: 9999;
+}
+
+/* Text styles aus Figma (gleiche Namen wie die Figma Text Styles) */
+body {
+    font-family: var(--font-family-default);
+    color: var(--color-font-primary);
+    background: var(--color-surface-primary);
+}
+.parameter-label {
+    font-family: var(--font-family-default);
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-sm);
+    line-height: normal;
+}
+.parameter-description {
+    font-family: var(--font-family-default);
+    font-weight: var(--font-weight-regular);
+    font-size: var(--font-size-xs);
+    line-height: normal;
+}
+.tab-label {
+    font-family: var(--font-family-default);
+    font-size: 0.875rem; /* 14px, liegt ausserhalb der Skala: siehe offene Punkte */
+    line-height: normal;
 }
