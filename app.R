@@ -86,7 +86,7 @@ ui <- fluidPage(
         h2(default_texts$parameter_heading, class = "visually-hidden"),
         p(default_texts$parameter_instruction),
         div(
-            class = "parameter-slider",
+            class = "parameter-slider wrap-item",
             CONTROL_SLIDER(
                 componentId = "NumberOfIndividuals",
                 label = default_texts$individuals_label,
