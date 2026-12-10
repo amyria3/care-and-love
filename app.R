@@ -85,13 +85,16 @@ ui <- fluidPage(
         class = "mt-md mb-md",
         h2(default_texts$parameter_heading, class = "visually-hidden"),
         p(default_texts$parameter_instruction),
-        CONTROL_SLIDER(
-            componentId = "NumberOfIndividuals",
-            label = default_texts$individuals_label,
-            numericLabel = default_texts$numeric_label,
-            value = 50,
-            min = 0,
-            max = 100
+        div(
+            class = "parameter-slider",
+            CONTROL_SLIDER(
+                componentId = "NumberOfIndividuals",
+                label = default_texts$individuals_label,
+                numericLabel = default_texts$numeric_label,
+                value = 50,
+                min = 0,
+                max = 100
+            )
         )
     )
 )

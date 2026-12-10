@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans&family=Jersey+10&family=Kantumruy+Pro&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Jersey+10&family=Kantumruy+Pro&display=swap");
 
 html {
     font-size: 16px;
@@ -54,7 +54,6 @@ h1, h2, h3, h4, h5, h6, p {
     --space-md: var(--size-md);
     --space-lg: var(--size-lg);
     --space-xl: var(--size-xl);
-    --space-compact: var(--size-compact);
 
     /* Font sizes = Figma variables font-size/* (eigene Skala, nicht die Abstands-Skala) */
     --font-size-xs: var(--size-compact); /* 10px */
@@ -259,7 +258,7 @@ h1, h2, h3, h4, h5, h6, p {
 
 .app-introduction {
     font-family: var(--font-family-default);
-    font-size: var(--font-size-md);
+    font-size: var(--font-size-xs);
     line-height: normal;
     color: var(--color-font-primary);
     flex: 1 1 18rem;
@@ -271,7 +270,7 @@ h1, h2, h3, h4, h5, h6, p {
     width: 30%;
     min-width: 18rem;
     max-width: 100%;
-    aspect-ratio: 3 / 2;
+    aspect-ratio: 4 / 3;
     height: auto;
     object-fit: cover;
 }
@@ -368,11 +367,5 @@ body {
 .tab-label {
     font-family: var(--font-family-default);
     font-size: 0.875rem; /* 14px, liegt ausserhalb der Skala: siehe offene Punkte */
-    line-height: normal;
-}
-.button-label {
-    font-family: 'DM Sans', sans-serif;
-    font-weight: var(--font-weight-regular);
-    font-size: var(--font-size-sm);
     line-height: normal;
 }
