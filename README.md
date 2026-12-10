@@ -1,10 +1,4 @@
-**(syntaktische?) Prüfung der R-App im Terminal:**
-```
-Rscript -e "options(show.error.location = TRUE, error = function() { traceback(2); q(status = 1) }); shiny::runApp('app.R', launch.browser = TRUE)"
-````
-
-
-**Notwendige Struktur, um zu starten:**
+## Notwendige Struktur, um zu starten:
 
 ```
 library(shiny)
@@ -16,44 +10,87 @@ server <- function(input, output, session) {}
 shinyApp(ui = ui, server = server)
 ```
 
-**Make sure, R Shiny reads your app.css**
+```shinyApp(ui = ui, server = server)``` fehlt die server()-Funktion, wird auch nichts gerandert.
 
-```ui <- fluidPage(
-        tags$head(
-            tags$link(rel = "stylesheet", type = "text/css", href = "style.css")
-        )
-    ),
+
+## (Syntaktische?) Prüfung der R-App im Terminal:
+
+```
+Rscript -e "options(show.error.location = TRUE, error = function() { traceback(2); q(status = 1) }); shiny::runApp('app.R', launch.browser = TRUE)"
+````
+
+## Grauer Schleier:
+
+-> das Shiny-Disconnect-Overlay #shiny-disconnected-overlay
+
+## Make sure, R Shiny reads your app.css
+
+```
+ui <- fluidPage(
+    tags$head(
+        tags$link(rel = "stylesheet", type = "text/css", href = "style.css")
+    )
+),
 ```
 
-*Regeln*
-* Funktionen müssen genau die Argumente bekommen, die sie auch verwerten. Anderenfalls braucht die Funktion ... als Angabe.
-*
+## Reaktivität in Shiny
+
+Shiny aktualisiert ***Outputs*** automatisch, wenn sich ihre reaktiven Abhängigkeiten ändern. Für zusätzliche Aktionen, etwa das Synchronisieren zweier Inputs, verwendest du einen Observer.
+
+
+### Outputs
+
+Ein Output zeigt Inhalte wie Text, Tabellen oder Grafiken. Im Server wird er mit `output$name <- render...()` erstellt; in der UI legt `textOutput("name")` fest, wo er erscheint.
+
+```r
+output$text <- renderText({
+    paste("Alter:", input$age)
+})
+```
+
+### Observer
+
+Ein Observer führt den Handler aus, wenn sich das beobachtete Ereignis ändert:
+
+```r
+observeEvent(input$age, {
+    print(input$age)
+})
+```
+
+* `input$age` ist das Ereignis (könnte auch `(observeEvent(eventExpr = input$age` geschrieben werden);
+* der Code im Block ist **der Handler (`handlerExpr`)**.
+
+Mit Argument**namen** sieht derselbe Aufruf so aus:
+
+```r
+observeEvent(eventExpr = input$age, handlerExpr = {
+    print(input$age)
+})
+```
+
+Die UI muss einen Input mit der ID `age` enthalten:
+
+```r
+sliderInput("age", "Your age", min = 0, max = 100, value = 30)
+```
+
+Oder, mit Argumentennamen, so:
+
+```r
+sliderInput(inputId = "age", label = "Your age", min = 0, max = 100, value = 30)
+```
+
+Wenn die Person den Slider auf `42` bewegt, wird `input$age` zu `42` und der Observer läuft.
+
+### Input-IDs und Funktionen
+
+Für eine feste ID kannst du `input$age` oder `input[["age"]]` schreiben. Wenn die ID in einer Variable steht, verwendest du `input[[id]]`, zum Beispiel `input[[paste0(componentId, "_sliderInputId")]]`.
+
+Funktionen müssen die Argumente erhalten, die sie verwenden. `...` erlaubt einer Funktion, zusätzliche Argumente anzunehmen oder weiterzugeben.
 
 
 *STYLING*:
 **Styling a Slider**
 
-Du kannst diese Teile eines Shiny-Slider-Elements gestalten:
-
-.irs-line / .irs--shiny .irs-line: leere Linie des Sliders
-.irs-bar / .irs--shiny .irs-bar: ausgefüllter Bereich
-.irs-handle: beweglicher Griff
-.irs-handle.from, .irs-handle.to: Griffe eines Bereichs-Sliders
-.irs-single: Anzeige des aktuellen Werts
-.irs-min, .irs-max: minimale und maximale Beschriftung
-.irs-grid: Raster-/Skalenbereich
-.irs-grid-pol: kleine Raster-Markierungen
-.irs-grid-text: Beschriftungen der Skala
-.irs-from, .irs-to: Bereichswerte
-.irs: gesamter Slider-Container
-.shiny-input-container: komplette Shiny-Eingabe
-.control-label: Beschriftung des Sliders
-.irs-slider / Fokus-Zustände: Tastatur-Fokus
-Typische CSS-Eigenschaften:
-
-Linie: height, background, border
-Ausgefüllter Bereich: height, background, border-radius
-Griff: width, height, background, border, border-radius
-Beschriftungen: font, font-size, color, background
-Skala: color, font-size, opacity
-Gesamter Control: width, margin, padding
+KI can to styling within my design system,

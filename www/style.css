@@ -76,9 +76,9 @@ h1, h2, h3, h4, h5, h6, p {
     --padding-compact: var(--size-compact);
 
         /* Semantische Farben */
-    --color-surface-primary: var(--yellowish-white);
-    --color-font-primary: var(--almost-black);
-    --color-font-secondary: var(--blueish-gray);
+    --color-surface-primary: var(--color-yellowish-white);
+    --color-font-primary: var(--color-almost-black);
+    --color-font-secondary: var(--color-blueish-gray);
 }
 
  /*LAYOUT BASIC*/
@@ -272,96 +272,65 @@ h1, h2, h3, h4, h5, h6, p {
     }
 }
 
-/*SLIDERS*/
-/* Slider wrapper */
-.irs {
-}
-
-/* Selected track */
-.irs-bar {
-    background: var(--color-surface-primary);
-}
-
-/* Unselected track */
-.irs-line {
-    background: var(--color-light-gray);
-}
-
-/* Handle */
-.irs-handle {
-    border: 1px solid var(--color-font-primary);
-    background: var(--color-font-primary);
-}
-
-/* Current value and labels */
-/* Slider wrapper */
-.irs {
-}
-
-/* Selected track */
-.irs-bar {
-    background: var(--color-surface-primary);
-}
-
-/* Unselected track */
-.irs-line {
-    background: var(--color-light-gray);
-}
-
-/* Handle */
-.irs-handle {
-    border: 1px solid var(--color-font-primary);
-    background: var(--color-font-primary);
-}
-
-/* Current value and labels */
-/* Slider wrapper
-.irs {
-} */
-
-/* Selected track */
-.irs-bar {
-    background: var(--color-surface-primary);
-}
-
-/* Unselected track */
-.irs-line {
-    background: var(--color-light-gray);
-}
-
-/* Handle */
-.irs-handle {
-    border: 1px solid var(--color-font-primary);
-    background: var(--color-font-primary);
-}
-
-/* Current value and labels */
-.irs-single,
-.irs-min,
-.irs-max {
-    color: var(--color-font-primary);
-    background: var(--color-surface-primary);
-}
-
 /* Parameter slider */
+.parameter-slider .parameter-control {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-md);
+}
+
+.parameter-slider .shiny-input-container,
+.parameter-slider .irs {
+    width: 100%;
+}
+
+.parameter-slider .parameter-control > .shiny-input-container:first-child {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.parameter-slider .parameter-control > .shiny-input-container:last-child {
+    flex: 0 0 6rem;
+    width: 6rem;
+}
+
+.parameter-slider .irs--shiny .irs-line,
+.parameter-slider .irs--shiny .irs-bar {
+    border: 0;
+    box-shadow: none;
+}
+
 .parameter-slider .irs--shiny .irs-line {
     background: var(--color-light-gray);
-    border: 0;
 }
 
 .parameter-slider .irs--shiny .irs-bar {
     background: var(--color-font-primary);
-    border: 0;
 }
 
 .parameter-slider .irs--shiny .irs-handle {
-    border: 1px solid var(--color-font-primary);
-    background: var(--color-font-primary);
+    border: 0;
+    background: var(--color-signal-green);
+    box-shadow: none;
 }
 
-.parameter-slider .irs--shiny .irs-single,
-.parameter-slider .irs--shiny .irs-min,
-.parameter-slider .irs--shiny .irs-max {
-    color: var(--color-font-primary);
-    background: var(--color-font-primary);
+.parameter-slider .irs--shiny .irs-handle > i {
+    display: none;
+}
+
+.parameter-slider .irs-grid,
+.parameter-slider .irs-single,
+.parameter-slider .irs-min,
+.parameter-slider .irs-max {
+    display: none;
+}
+
+#shiny-disconnected-overlay {
+    position: fixed;
+    top: var(--space-sm);
+    left: 0;
+    width: 20%;
+    height: 10%;
+    background-color: var(--color-bg-primary);
+    z-index: 9999;
 }
