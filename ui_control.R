@@ -2,7 +2,7 @@
 # We are building a custom control Component.
 # We build it from components included in Shiny. To make them work together, we need observers. These are in app.R
 
-CONTROL_SLIDER <- function(componentId, label, value, min, max) {
+CONTROL_SLIDER <- function(componentId, label, numericLabel, value, min, max) {
     div(
         class = "parameter-control",
         sliderInput(
@@ -15,7 +15,7 @@ CONTROL_SLIDER <- function(componentId, label, value, min, max) {
         ),
         numericInput(
             inputId = paste0(componentId, "_numericInputId"),
-            label = "Wert",
+            label = numericLabel,
             value = value,
             min = min,
             max = max,

@@ -1,12 +1,19 @@
 library(shiny)
 source(file="ui_control.R", local=TRUE)
 
+
 default_texts <-list (
     title = "Care & Life Simulator",
     subtitle = "in Crawl population",
-    introduction = "Diese Simulation stellt da,  wie es einer Krähenpopulation so geht, je nach dem wie viele Mitglieder der Krähen-Community bestimmte Verhaltensweisen kennen (oder eben nicht)."
+    introduction = "Diese Simulation stellt da,  wie es einer Krähenpopulation so geht, je nach dem wie viele Mitglieder der Krähen-Community bestimmte Verhaltensweisen kennen (oder eben nicht).",
+    parameter_heading = "Parameter der Simulation",
+    parameter_controller = "Parameter Controller",
+    parameter_instruction = "Hier können Sie die Parameter der Simulation einstellen.",
+    individuals_label = "Anzahl der Individuen",
+    numeric_label = "Wert"
  )
 
+#Layout Function for the UI. We use a fluidPage layout, which is a flexible layout that adapts to the size of the browser window. We use a custom CSS file to style the app. The CSS file is located in the www folder and is called style.css. The CSS file is included in the app using the tags$head() function.
 ui <- fluidPage(
 
     tags$head(
@@ -27,16 +34,19 @@ ui <- fluidPage(
     ),
 
     #Controls
-    div(
-        lass = "flex-col gap-compact gap-md mt-md mb-md", h2("Parameter der Simulation", class = "visually-hidden"),
-    ),
-
-    span("Parameter Controller", class = "flex-col gap-compact gap-md mt-md mb-md",
-        h2("Parameter der Simulation", class = "visually-hidden"),
-        p("Hier können Sie die Parameter der Simulation einstellen."),
+    span(default_texts$parameter_controller, class = "flex-col gap-compact gap-md mt-md mb-md",
+        h2(default_texts$parameter_heading, class = "visually-hidden"),
+        p(default_texts$parameter_instruction),
         div(
             class = "parameter-slider",
-            CONTROL_SLIDER(componentId = "NumberOfIndividuals", label = "Anzahl der Individuen", value = 50, min = 0, max = 100)
+            CONTROL_SLIDER(
+                componentId = "NumberOfIndividuals",
+                label = default_texts$individuals_label,
+                numericLabel = default_texts$numeric_label,
+                value = 50,
+                min = 0,
+                max = 100
+            )
         )
     )
 )
