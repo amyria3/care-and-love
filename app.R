@@ -9,7 +9,7 @@ source(file = "R/plot_crows.R", local = TRUE)
 # nie auseinanderlaufen. Anteile (0..1) erscheinen im Regler als Prozent.
 model_defaults <- crow_defaults()
 CROW_SLIDERS <- list(
-    n_crows       = list(value = model_defaults$n_crows,             min = 10, max = 100),
+    n_crows       = list(value = model_defaults$n_crows,             min = 0,  max = 100),  # 0, damit der mitlaufende Regler "alle tot" zeigen kann
     share_skilled = list(value = model_defaults$share_skilled * 100, min = 0,  max = 100),
     p_shock       = list(value = model_defaults$p_shock * 100,       min = 0,  max = 30),
     speed         = list(value = 7,                                  min = 1,  max = 30)  # Tage pro Sekunde
@@ -21,6 +21,16 @@ SLIDER_DEBOUNCE_MS <- 300  # erst so lange nach der letzten Reglerbewegung neu r
 PLOT_HEIGHT_RATIO <- 0.42  # Höhe = Breite * Faktor; passt in die 2:1-Platzhalterfläche abzüglich Switch
 PLOT_FALLBACK_HEIGHT <- 300 # Höhe in px, solange Shiny die Breite noch nicht kennt
 PLOT_RESOLUTION <- 72      # Pixel pro Zoll; bei 72 ist Plotschrift 12 px, wie .parameter-label
+
+# [Claude] Zustände des Start-Buttons nach Figma (Klassen in www/style.css)
+START_BUTTON_STATES <- list(
+    idle    = list(cls = "",                      label = "Starte die Simulation",
+                   aria = "Simulation starten"),
+    running = list(cls = "start-button--running", label = "Pausiere Simulation",
+                   aria = "Simulation pausieren"),
+    paused  = list(cls = "start-button--paused",  label = "Starte Simulation neu",
+                   aria = "Simulation fortsetzen; linke Hälfte oder Escape stoppt und setzt auf Tag 0 zurück")
+)
 
 #CUSTOM (MY) LAYOUT:
 # Erlaubte Gap-Klassen aus der CSS-Datei auslesen
@@ -137,14 +147,8 @@ ui <- fluidPage(
 
     tags$head(
         tags$link(rel = "stylesheet", type = "text/css", href = "style.css"),
-        # [Claude] Shiny misst die Breite der Grafik beim Verbinden, teils bevor CSS und
-        # Bilder fertig geladen sind (dann ist die Grafik zu breit). Ein künstliches
-        # resize-Ereignis nach dem Laden lässt Shiny neu messen und neu zeichnen.
-        tags$script(HTML("
-            function remeasure() { $(window).trigger('resize'); }
-            $(document).on('shiny:connected', function() { setTimeout(remeasure, 300); });
-            $(window).on('load', remeasure);
-        "))
+        # [Claude] Steuerung im Browser: Start/Pause/Stopp, Startwert-Markierung, Neu-Messen der Grafik
+        tags$script(src = "crow_controls.js")
     ),
 
     #UI HEADER: Title & Description
@@ -192,20 +196,42 @@ ui <- fluidPage(
                 plotOutput("crow_plot", width = "100%", height = "auto"),
                 # [Claude] Legende als HTML unter der Grafik, im Stil der Regler-Markierungen
                 uiOutput("crow_legend")
+            )
+        ),
+
+        #CONTROLS: Parameter Sliders
+        FLEX_COL_DIV(
+            id = "app-controls",
+            gap = "gap-compact",
+            class = "split-small",
+            h2(default_texts$parameter_heading, class = "visually-hidden"),
+            FLEX_ROW_WRAP_DIV(
+                id = "parameter-sliders",
+                gap = "gap-md", # Figma: 16px
+                # [Claude] Wertebereiche aus CROW_SLIDERS (oben in dieser Datei)
+                PARAMETER_ITEM(1, "Parameter1", default_texts$individuals_label, default_texts$parameter_1_instruction,
+                               value = CROW_SLIDERS$n_crows$value, min = CROW_SLIDERS$n_crows$min, max = CROW_SLIDERS$n_crows$max),
+                PARAMETER_ITEM(2, "Parameter2", default_texts$parameter_2_label, default_texts$parameter_2_instruction,
+                               value = CROW_SLIDERS$share_skilled$value, min = CROW_SLIDERS$share_skilled$min, max = CROW_SLIDERS$share_skilled$max),
+                PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction,
+                               value = CROW_SLIDERS$p_shock$value, min = CROW_SLIDERS$p_shock$min, max = CROW_SLIDERS$p_shock$max)
+                # [Claude] Der Geschwindigkeitsregler ist kein Modellparameter mehr, er steht jetzt unten
+                # in der Abspiel-Gruppe (#playback-controls). Seine IDs bleiben gleich.
             ),
             # [Claude] ABSPIEL-GRUPPE: getrennt von den Modellparametern.
-            # Steht unter der Legende in der linken Spalte, linksbuendig (Daria). Button oben, darunter die Geschwindigkeit.
+            # Steht unten in der Controls-Spalte unter den Modellreglern (mt-auto). Button oben, darunter die Geschwindigkeit.
             FLEX_COL_DIV(
                 id = "playback-controls",
                 gap = "gap-md",
-                class = "pt-lg self-start",
+                class = "mt-auto pt-lg",
                 #START: Button nach Figma-Komponente "flex-row flex-wrap" (Zustaende per CSS-Klasse, siehe style.css)
                 tags$button(
                     id = "start-simulation",
                     type = "button",
-                    # [Claude] "action-button": Shiny meldet Klicks als input$`start-simulation` (Zaehler 0, 1, 2, ...)
+                    # [Claude] Klicks verarbeitet www/crow_controls.js (Start/Pause/Stopp), den Zustand setzt der
+                    # Server per Klasse (siehe START_BUTTON_STATES); daher kein "action-button" mehr.
                     # [Claude] self-start: links wie im Figma-Design (vorher rechts unten)
-                    class = "flex-row gap-compact start-button self-start action-button",
+                    class = "flex-row gap-compact start-button self-start",
                     tags$span(class = "start-button-icon", `aria-hidden` = "true"),
                     tags$span(default_texts$start_label, class = "button-label")
                 ),
@@ -243,27 +269,6 @@ ui <- fluidPage(
                         )
                     )
                 )
-            )
-        ),
-
-        #CONTROLS: Parameter Sliders
-        FLEX_COL_DIV(
-            id = "app-controls",
-            gap = "gap-compact",
-            class = "split-small",
-            h2(default_texts$parameter_heading, class = "visually-hidden"),
-            FLEX_ROW_WRAP_DIV(
-                id = "parameter-sliders",
-                gap = "gap-md", # Figma: 16px
-                # [Claude] Wertebereiche aus CROW_SLIDERS (oben in dieser Datei)
-                PARAMETER_ITEM(1, "Parameter1", default_texts$individuals_label, default_texts$parameter_1_instruction,
-                               value = CROW_SLIDERS$n_crows$value, min = CROW_SLIDERS$n_crows$min, max = CROW_SLIDERS$n_crows$max),
-                PARAMETER_ITEM(2, "Parameter2", default_texts$parameter_2_label, default_texts$parameter_2_instruction,
-                               value = CROW_SLIDERS$share_skilled$value, min = CROW_SLIDERS$share_skilled$min, max = CROW_SLIDERS$share_skilled$max),
-                PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction,
-                               value = CROW_SLIDERS$p_shock$value, min = CROW_SLIDERS$p_shock$min, max = CROW_SLIDERS$p_shock$max)
-                # [Claude] Der Geschwindigkeitsregler ist kein Modellparameter mehr, er steht jetzt unten
-                # in der Abspiel-Gruppe (#playback-controls). Seine IDs bleiben gleich.
             )
         ),
     ),
@@ -315,42 +320,139 @@ server <- function(input, output, session) {
     )), SLIDER_DEBOUNCE_MS)
 
     # [Claude] Zustand der Animation
-    seed <- reactiveVal(1)          # Zufallsstartwert des angezeigten Laufs
-    sim <- reactiveVal(NULL)        # Ergebnis von sim_crows()
-    day <- reactiveVal(0)           # angezeigter Tag
-    running <- reactiveVal(FALSE)   # spielt die Animation gerade?
+    seed <- reactiveVal(1)           # Zufallsstartwert des angezeigten Laufs
+    sim <- reactiveVal(NULL)         # Ergebnis von sim_crows()
+    day <- reactiveVal(0)            # angezeigter Tag
+    mode <- reactiveVal("idle")      # "idle", "running" oder "paused"
+    start_params <- reactiveVal(NULL) # Reglerwerte, mit denen der Lauf startet
+
+    set_mode <- function(new_mode) {
+        mode(new_mode)
+        session$sendCustomMessage("start-button-state", START_BUTTON_STATES[[new_mode]])
+    }
 
     show_new_run <- function() {
-        sim(sim_crows(model_params(), seed = seed()))
+        sim(sim_crows(start_params(), seed = seed()))
         day(0)
     }
 
-    # [Claude] Vorschau: Jede Änderung an Anzahl, Kundigen oder Schockrisiko
-    # rechnet sofort einen neuen Lauf und zeigt Tag 0. Eine laufende
-    # Animation stoppt, weil sie zu den alten Werten gehört.
+    # ---------------------------------------------------------------------
+    # [Claude] Mitlaufende Regler
+    # Während der Animation zeigen "Anzahl der Individuen" und "Anteil
+    # Kundige" den Wert des angezeigten Tags. Diese Änderungen kommen vom
+    # Server, nicht von der Person, und dürfen keinen neuen Lauf auslösen.
+    # Darum merkt sich der Server, welche Werte er selbst gesetzt hat
+    # ("Echo"); nur abweichende Werte gelten als Eingabe der Person.
+    # ---------------------------------------------------------------------
+    FOLLOWING_SLIDERS <- c(n_crows = "Parameter1_sliderInputId",
+                           share_skilled = "Parameter2_sliderInputId")
+    ECHO_MEMORY <- 5   # so viele zuletzt gesetzte Werte je Regler gelten als Echo
+    pushed <- list(n_crows = numeric(0), share_skilled = numeric(0))
+
+    is_echo <- function(name, value) value %in% pushed[[name]]
+
+    push_slider <- function(name, value) {
+        if (length(pushed[[name]]) > 0 && tail(pushed[[name]], 1) == value) return()
+        pushed[[name]] <<- tail(c(pushed[[name]], value), ECHO_MEMORY)
+        updateSliderInput(session, FOLLOWING_SLIDERS[[name]], value = value)
+    }
+
+    # Werte für die Regler: an Tag 0 die Startwerte, sonst der Zustand des Tags
+    slider_values_for_day <- function() {
+        start <- start_params()
+        if (day() == 0) {
+            return(list(n_crows = start$n_crows, share_skilled = round(start$share_skilled * 100)))
+        }
+        today <- sim()$summary[day() + 1, ]
+        n <- length(sim()$x)
+        list(n_crows = round(today$alive * n),                    # Lebende
+             share_skilled = round(today$skilled_alive * 100))    # % der Startpopulation, wie die Kurve
+    }
+
+    observe({
+        req(sim(), start_params())
+        values <- slider_values_for_day()
+        isolate({
+            push_slider("n_crows", values$n_crows)
+            push_slider("share_skilled", values$share_skilled)
+        })
+    })
+
+    # Startwert-Markierung im Browser setzen, sobald ein neuer Start feststeht
+    observeEvent(start_params(), {
+        start <- start_params()
+        session$sendCustomMessage("slider-start-marks", list(
+            Parameter1_sliderInputId = start$n_crows,
+            Parameter2_sliderInputId = round(start$share_skilled * 100)
+        ))
+    })
+
+    # Fasst die Person einen mitlaufenden Regler an, stoppt die Animation
+    # sofort (Meldung aus www/crow_controls.js). Den neuen Wert übernimmt
+    # danach die Vorschau unten.
+    observeEvent(input$following_slider_grabbed, {
+        if (mode() != "idle") set_mode("idle")
+    })
+
+    # [Claude] Vorschau: Eine Änderung durch die Person an Anzahl, Kundigen
+    # oder Schockrisiko wird zum neuen Startwert, und Tag 0 dieses Laufs wird
+    # gezeigt. Echos der mitlaufenden Regler werden ignoriert.
     observeEvent(model_params(), {
-        running(FALSE)
+        new <- model_params()
+        old <- start_params()
+        echo_only <- !is.null(old) &&
+            is_echo("n_crows", new$n_crows) &&
+            is_echo("share_skilled", round(new$share_skilled * 100)) &&
+            new$p_shock == old$p_shock
+        if (echo_only) return()
+
+        # Ein mitlaufender Regler, den die Person nicht angefasst hat, zeigt
+        # noch einen Zwischenstand; für den neuen Start gilt sein Startwert.
+        if (!is.null(old) && day() > 0) {
+            if (is_echo("n_crows", new$n_crows)) new$n_crows <- old$n_crows
+            if (is_echo("share_skilled", round(new$share_skilled * 100))) new$share_skilled <- old$share_skilled
+        }
+
+        pushed$n_crows <<- numeric(0)        # Echo-Gedächtnis leeren: neuer Lauf, neue Werte
+        pushed$share_skilled <<- numeric(0)
+        set_mode("idle")
+        start_params(new)
         show_new_run()
     })
 
-    # [Claude] Start-Button: spielt den angezeigten Lauf ab. Wurde er schon
-    # (teilweise) gezeigt, vorher neuer Zufallslauf mit denselben Reglerwerten,
-    # damit jeder weitere Klick etwas Neues zeigt.
-    observeEvent(input$`start-simulation`, {
-        if (day() > 0) {
-            seed(seed() + 1)
-            show_new_run()
+    # [Claude] Start-Button als Zustandsautomat (Klicks kommen aus www/crow_controls.js)
+    #   idle    + Klick  -> running  (nach einem fertigen Lauf: neuer Zufallslauf)
+    #   running + Klick  -> paused
+    #   paused  + Play   -> running  (macht am selben Tag weiter)
+    #   paused  + Stopp  -> idle     (Tag 0, Regler zurück auf die Startwerte)
+    observeEvent(input$start_button, {
+        action <- input$start_button
+        current <- mode()
+        if (current == "idle") {
+            if (day() > 0) {
+                seed(seed() + 1)
+                show_new_run()
+            }
+            set_mode("running")
+        } else if (current == "running") {
+            set_mode("paused")
+        } else if (action == "stop") {
+            day(0)
+            set_mode("idle")
+        } else {
+            set_mode("running")
         }
-        running(TRUE)
     })
 
-    # [Claude] Animation: Bild für Bild weiterschalten, solange running.
+    # [Claude] Animation: Bild für Bild weiterschalten, solange mode = running.
     #   Pause  = max(MIN_FRAME_MS, 1000 / Tage pro Sekunde)
     #   Sprung = Tage pro Sekunde * Pause in Sekunden, mindestens 1 Tag
     # Hohe Geschwindigkeit überspringt also Tage, statt die Pause zu verkürzen.
     # Weil der Geschwindigkeitsregler hier gelesen wird, wirkt er sofort.
+    # Am letzten Tag geht der Button zurück in den Grundzustand; die Regler
+    # zeigen dann den Endstand, die Markierung den Startwert.
     observe({
-        req(running())
+        req(mode() == "running")
         speed <- max(CROW_SLIDERS$speed$min, slider_value("Parameter4_sliderInputId", CROW_SLIDERS$speed))
         pause_ms <- max(MIN_FRAME_MS, 1000 / speed)
         days_per_frame <- max(1, round(speed * pause_ms / 1000))
@@ -361,7 +463,7 @@ server <- function(input, output, session) {
             if (day() < last_day) {
                 day(min(day() + days_per_frame, last_day))
             } else {
-                running(FALSE)
+                set_mode("idle")
             }
         })
     })

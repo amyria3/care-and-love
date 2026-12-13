@@ -711,7 +711,10 @@ body {
     width: 100%;
     min-width: min(var(--item-min), 100%); /* wie Einfuehrungstext */
     aspect-ratio: 2 / 1;
-    padding: var(--padding-compact); /* Figma: 10px */
+    /* [Claude] Kein Innenabstand mehr: Ohne graue Flaeche wirkte das 10px-Padding wie ein Versatz.
+       Schalter, Grafik und Legende teilen jetzt die linke Kante der Spalte (= Kante von Einfuehrungstext und Header).
+       Der Plot muss dafuer selbst links bei 0px beginnen (Feldrahmen und Titel "Tag ..."). */
+    padding: var(--padding-none);
     /* [Claude] Das Grau (surface-placeholder) war nur Platzhalter. Die Flaeche zeigt jetzt
        den Plot des Kraehenmodells und nimmt deshalb die Seitenfarbe an (#FFFCF2).
        Der Plot-Hintergrund in R muss dieselbe Farbe haben, sonst entsteht ein Kasten. */
@@ -921,6 +924,12 @@ body {
    kompakt bleibt und nicht ueber die ganze Animationsbreite laeuft. 1,5 x --item-min = 21rem (336px). */
 #playback-controls {
     width: min(calc(var(--item-min) * 1.5), 100%);
+}
+
+/* [Claude] Legende ohne Einrueckung an derselben linken Kante wie Schalter und Grafik */
+#crow-legend {
+    padding-left: 0;
+    margin-left: 0;
 }
 
 /* [Claude] STARTWERT-MARKIERUNG auf den Reglerspuren (Element setzt www/crow_controls.js,
