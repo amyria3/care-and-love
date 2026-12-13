@@ -171,7 +171,8 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
-    #Bezug: CONTROL_SLIDER, nimmt wunderbarerweise genau das Argument, das man vermuten würde, dass sie nimmt - die Id der referenzierten Instanz der BLueprint-Komponente
+
+    #Bezug: CONTROL_SLIDER, nimmt wunderbarerweise genau das Argument, das man vermuten würde, dass sie nimmt - die Id der referenzierten Instanz der Blueprint-Komponente
     sync_CONTROL_SLIDER <- function(componentId) {
         observeEvent(
             input[[paste0(componentId, "_sliderInputId")]],
