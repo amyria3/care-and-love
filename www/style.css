@@ -94,6 +94,10 @@ h1, h2, h3, h4, h5, h6, p {
     --motion-duration-fast: 150ms;
     --motion-easing: ease-out;
 
+        /* [Claude] Konturstaerken (Linien-Optik von Reglern, Switch und Button) */
+    --stroke-thin: 1px;
+    --stroke-thick: 2px;
+
         /* Semantische Farben */
     --color-surface-primary: var(--color-yellowish-white);
     --color-font-primary: var(--color-almost-black);
@@ -102,8 +106,13 @@ h1, h2, h3, h4, h5, h6, p {
     --color-surface-muted: var(--color-light-gray);
     --color-control-track: var(--color-mid-gray);
     --color-control-active: var(--color-signal-green);
-    --color-button-surface: var(--color-neutral-gray);
-    --color-button-icon: var(--color-neutral-light);
+    /* [Claude] Button in Linien-Optik (Daria: "auf Linien oder Schwarz, ohne graue Flaechen").
+       Ruhe: keine Flaeche, schwarze Kontur, schwarzes Symbol. Gedrueckt: schwarz gefuellt, helles Symbol. */
+    --color-button-surface: var(--color-transparent);
+    --color-button-stroke: var(--color-font-primary);
+    --color-button-icon: var(--color-font-primary);
+    --color-button-surface-pressed: var(--color-font-primary);
+    --color-button-icon-pressed: var(--color-surface-primary);
     /* [Claude] Datenfarben des Kraehenmodells (Plot, Legende, Regler-Punkte) */
     --color-data-skilled: var(--color-signal-green);    /* kundig, viel Energie, Hilfe, Anteil Kundige */
     --color-data-unskilled: var(--color-almost-black);  /* unkundig, wenig Energie, tot, Energie */
@@ -614,7 +623,9 @@ body {
     gap: var(--space-none);
     padding: var(--padding-xs);
     border-radius: var(--radius-full);
-    background: var(--color-surface-muted);
+    /* [Claude] Linien-Optik statt grauer Pille: keine Flaeche, duenne Kontur innen */
+    background: transparent;
+    box-shadow: inset 0 0 0 var(--stroke-thin) var(--color-font-primary);
 }
 
 .view-switch .radio-inline {
@@ -644,7 +655,22 @@ body {
 }
 
 .view-switch input[type="radio"]:checked + span {
-    border-color: var(--color-font-primary);
+    /* [Claude] Aktives Feld schwarz gefuellt statt zweiter Kontur in der Kontur-Pille */
+    background: var(--color-font-primary);
+    color: var(--color-surface-primary);
+}
+
+/* [Claude] Wechsel zwischen den Feldern weich animiert */
+.view-switch .radio-inline span {
+    transition:
+        background-color var(--motion-duration-fast) var(--motion-easing),
+        color var(--motion-duration-fast) var(--motion-easing);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .view-switch .radio-inline span {
+        transition: none;
+    }
 }
 
 .view-switch input[type="radio"]:focus-visible + span {
@@ -686,6 +712,11 @@ body {
     height: 3.375rem;
     border-radius: var(--radius-full);
     background: var(--color-button-surface);
+    /* [Claude] Kontur als inset box-shadow: liegt innen, Groesse bleibt gleich (wie die Regler-Spur) */
+    box-shadow: inset 0 0 0 var(--stroke-thin) var(--color-button-stroke);
+    transition:
+        box-shadow var(--motion-duration-fast) var(--motion-easing),
+        background-color var(--motion-duration-fast) var(--motion-easing);
 }
 
 .start-button-icon::after {
@@ -698,13 +729,108 @@ body {
     width: 1.875rem;  /* sichtbares Dreieck ca. 26px wie in Figma */
     height: 2rem;
     background: var(--color-button-icon);
+    transition: background-color var(--motion-duration-fast) var(--motion-easing); /* [Claude] */
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 40'%3E%3Cpolygon points='4,6.8 27.76,20 4,33.2' fill='black' stroke='black' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 40'%3E%3Cpolygon points='4,6.8 27.76,20 4,33.2' fill='black' stroke='black' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .start-button:focus-visible {
-    outline: 2px solid var(--color-font-primary);
-    outline-offset: 2px;
+    outline: none; /* [Claude] eckiger Rahmen ersetzt durch Ring um den Kreis, siehe unten */
+}
+
+/* [Claude] STATUS-VARIANTEN des Start-Buttons nach Figma-Komponente "flex-row flex-wrap"
+   (Active/Paused). Die Klasse setzt der Server am <button id="start-simulation">:
+     (keine)                 Active=False               Play-Symbol      "Starte die Simulation"
+     .start-button--running  Active=True, Paused=False  Pause (2 Balken) "Pausiere Simulation"
+     .start-button--paused   Active=True, Paused=True   Stopp + Play     "Starte Simulation neu"
+   Formen als SVG-Masken, Farbe kommt weiter aus --color-button-icon (Linien-Optik, keine graue Flaeche).
+   Masse aus Figma: Balken 8 x 30px, Abstand 5px; Pille 82 x 54px, Quadrat 26px, Radius 4px. */
+:root {
+    --icon-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 40'%3E%3Cpolygon points='4,6.8 27.76,20 4,33.2' fill='black' stroke='black' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --icon-pause: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 30'%3E%3Crect x='0' width='8' height='30' rx='4'/%3E%3Crect x='13' width='8' height='30' rx='4'/%3E%3C/svg%3E");
+    --icon-stop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='4'/%3E%3C/svg%3E");
+}
+
+/* Breite animiert, damit der Kreis weich zur Pille waechst */
+.start-button-icon {
+    transition:
+        width var(--motion-duration-fast) var(--motion-easing),
+        flex-basis var(--motion-duration-fast) var(--motion-easing),
+        box-shadow var(--motion-duration-fast) var(--motion-easing),
+        background-color var(--motion-duration-fast) var(--motion-easing);
+}
+
+/* Laeuft: Pause-Symbol (zwei abgerundete Balken) */
+.start-button--running .start-button-icon::after {
+    left: 50%;
+    width: 1.3125rem;  /* 21px = 8 + 5 + 8 */
+    height: 1.875rem;  /* 30px */
+    -webkit-mask-image: var(--icon-pause);
+    mask-image: var(--icon-pause);
+}
+
+/* Pausiert: Pille mit Stopp-Quadrat links und Play-Symbol rechts */
+.start-button--paused .start-button-icon {
+    flex-basis: 5.125rem;  /* 82px */
+    width: 5.125rem;
+}
+
+.start-button--paused .start-button-icon::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0.875rem;        /* 14px Innenabstand wie Figma */
+    transform: translateY(-50%);
+    width: 1.625rem;       /* 26px */
+    height: 1.625rem;
+    background: var(--color-button-icon);
+    -webkit-mask: var(--icon-stop) center / contain no-repeat;
+    mask: var(--icon-stop) center / contain no-repeat;
+    transition: background-color var(--motion-duration-fast) var(--motion-easing);
+}
+
+.start-button--paused .start-button-icon::after {
+    left: auto;
+    right: 0.5rem;         /* 8px */
+    transform: translateY(-50%);
+}
+
+.start-button--paused:active .start-button-icon::before {
+    background: var(--color-button-icon-pressed);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .start-button-icon,
+    .start-button--paused .start-button-icon::before {
+        transition: none;
+    }
+}
+
+/* [Claude] Zustaende des Start-Buttons in derselben Sprache wie die Regler:
+   Hover = Kontur dicker nach innen, Druecken = schwarz gefuellt mit hellem Symbol,
+   Tastatur-Fokus = runder Ring mit Abstand um den Kreis (outline folgt border-radius). */
+.start-button:hover .start-button-icon {
+    box-shadow: inset 0 0 0 var(--stroke-thick) var(--color-button-stroke);
+}
+
+.start-button:active .start-button-icon {
+    background: var(--color-button-surface-pressed);
+}
+
+.start-button:active .start-button-icon::after {
+    background: var(--color-button-icon-pressed);
+}
+
+.start-button:focus-visible .start-button-icon {
+    outline: var(--stroke-thick) solid var(--color-button-stroke);
+    outline-offset: var(--size-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .start-button-icon,
+    .start-button-icon::after {
+        transition: none;
+    }
 }
 
 /* [Claude] Barrierefreiheit: Wer im Betriebssystem "Bewegung reduzieren" eingestellt hat,
