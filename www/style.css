@@ -947,3 +947,52 @@ body {
     pointer-events: none;         /* Klicks gehen an Spur und Griff */
     z-index: 1;
 }
+
+/* [Claude] FLIESSTEXT: Zeilenumbruch ausgleichen, damit keine einzelnen Woerter oder Buchstaben
+   allein in der letzten Zeile landen. Browser ohne Unterstuetzung brechen wie bisher um. */
+.app-introduction,
+.parameter-description,
+#model-background p,
+#model-background li {
+    text-wrap: pretty;
+}
+
+/* Ueberschriften und kurze Labels gleichmaessig auf die Zeilen verteilen */
+.app-title,
+.app-subtitle,
+.parameter-label,
+#model-background h2,
+#model-background h3 {
+    text-wrap: balance;
+}
+
+/* [Claude] LINKS in Linien-Optik statt Bootstrap-Blau: Schriftfarbe, duenne Unterstreichung,
+   beim Hover dicker, beim Tastatur-Fokus Ring wie beim Start-Button. */
+#model-background a {
+    color: var(--color-font-primary);
+    text-decoration: underline;
+    text-decoration-thickness: var(--stroke-thin);
+    text-underline-offset: 0.15em;
+    transition: text-decoration-thickness var(--motion-duration-fast) var(--motion-easing);
+}
+
+#model-background a:hover {
+    color: var(--color-font-primary);
+    text-decoration-thickness: var(--stroke-thick);
+}
+
+#model-background a:focus-visible {
+    outline: var(--stroke-thick) solid var(--color-font-primary);
+    outline-offset: var(--size-1);
+    border-radius: var(--radius-sm);
+}
+
+#model-background a:visited {
+    color: var(--color-font-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #model-background a {
+        transition: none;
+    }
+}
