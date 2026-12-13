@@ -20,6 +20,7 @@ MIN_FRAME_MS <- 250        # kürzeste Pause zwischen zwei Bildern; R in Shinyli
 SLIDER_DEBOUNCE_MS <- 300  # erst so lange nach der letzten Reglerbewegung neu rechnen
 PLOT_HEIGHT_RATIO <- 0.42  # Höhe = Breite * Faktor; passt in die 2:1-Platzhalterfläche abzüglich Switch
 PLOT_FALLBACK_HEIGHT <- 300 # Höhe in px, solange Shiny die Breite noch nicht kennt
+PLOT_RESOLUTION <- 72      # Pixel pro Zoll; bei 72 ist Plotschrift 12 px, wie .parameter-label
 
 #CUSTOM (MY) LAYOUT:
 # Erlaubte Gap-Klassen aus der CSS-Datei auslesen
@@ -188,7 +189,9 @@ ui <- fluidPage(
             # [Claude] Platzhalter-Fläche bekommt die Grafik der Simulation
             div(
                 class = "animation-canvas", role = "img", `aria-label` = default_texts$animation_label,
-                plotOutput("crow_plot", width = "100%", height = "auto")
+                plotOutput("crow_plot", width = "100%", height = "auto"),
+                # [Claude] Legende als HTML unter der Grafik, im Stil der Regler-Markierungen
+                uiOutput("crow_legend")
             )
         ),
 
@@ -207,23 +210,74 @@ ui <- fluidPage(
                 PARAMETER_ITEM(2, "Parameter2", default_texts$parameter_2_label, default_texts$parameter_2_instruction,
                                value = CROW_SLIDERS$share_skilled$value, min = CROW_SLIDERS$share_skilled$min, max = CROW_SLIDERS$share_skilled$max),
                 PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction,
-                               value = CROW_SLIDERS$p_shock$value, min = CROW_SLIDERS$p_shock$min, max = CROW_SLIDERS$p_shock$max),
-                # [Claude] Vierter Regler: Abspielgeschwindigkeit
-                PARAMETER_ITEM(4, "Parameter4", default_texts$speed_label, default_texts$speed_instruction,
-                               value = CROW_SLIDERS$speed$value, min = CROW_SLIDERS$speed$min, max = CROW_SLIDERS$speed$max)
+                               value = CROW_SLIDERS$p_shock$value, min = CROW_SLIDERS$p_shock$min, max = CROW_SLIDERS$p_shock$max)
+                # [Claude] Der Geschwindigkeitsregler ist kein Modellparameter mehr, er steht jetzt unten
+                # in der Abspiel-Gruppe (#playback-controls). Seine IDs bleiben gleich.
             ),
-            #START: Platzhalter nach Figma-Komponente "flex-row flex-wrap" (Button mit Play-Symbol)
-            tags$button(
-                id = "start-simulation",
-                type = "button",
-                # [Claude] "action-button" ergänzt: Damit meldet Shiny Klicks als input$`start-simulation` (Zähler 0, 1, 2, ...)
-                class = "flex-row gap-compact start-button self-end mt-auto action-button", # rechts unten in app-controls
-                tags$span(class = "start-button-icon", `aria-hidden` = "true"),
-                tags$span(default_texts$start_label, class = "button-label")
-            ),
+            # [Claude] ABSPIEL-GRUPPE: getrennt von den Modellparametern, unten in der Spalte (mt-auto).
+            # Reihenfolge wie im Figma-Design: Start/Pause/Stopp-Button links, darunter die Geschwindigkeit.
+            FLEX_COL_DIV(
+                id = "playback-controls",
+                gap = "gap-md",
+                class = "mt-auto pt-lg",
+                #START: Button nach Figma-Komponente "flex-row flex-wrap" (Zustaende per CSS-Klasse, siehe style.css)
+                tags$button(
+                    id = "start-simulation",
+                    type = "button",
+                    # [Claude] "action-button": Shiny meldet Klicks als input$`start-simulation` (Zaehler 0, 1, 2, ...)
+                    # [Claude] self-start: links wie im Figma-Design (vorher rechts unten)
+                    class = "flex-row gap-compact start-button self-start action-button",
+                    tags$span(class = "start-button-icon", `aria-hidden` = "true"),
+                    tags$span(default_texts$start_label, class = "button-label")
+                ),
+                # [Claude] Geschwindigkeit als schlichtes Abspiel-Control: eine Zeile aus Label, duenner Regler
+                # und Zahl, ohne Marker und Beschreibung. Die Beschreibung steht als Tooltip (title) bereit.
+                # IDs unveraendert (Parameter4_sliderInputId / Parameter4_numericInputId), damit Server-Logik
+                # und sync_CONTROL_SLIDER("Parameter4") weiter funktionieren.
+                FLEX_ROW_DIV(
+                    id = "speed-control",
+                    gap = "gap-sm",
+                    class = "speed-control",
+                    title = default_texts$speed_instruction,
+                    tags$label(default_texts$speed_label, `for` = "Parameter4_sliderInputId", class = "parameter-description"),
+                    div(
+                        class = "parameter-slider speed-slider",
+                        sliderInput(
+                            inputId = "Parameter4_sliderInputId",
+                            label = NULL,
+                            value = CROW_SLIDERS$speed$value,
+                            min = CROW_SLIDERS$speed$min,
+                            max = CROW_SLIDERS$speed$max,
+                            ticks = FALSE,
+                            width = "100%"
+                        )
+                    ),
+                    div(
+                        class = "parameter-value",
+                        numericInput(
+                            inputId = "Parameter4_numericInputId",
+                            label = NULL,
+                            value = CROW_SLIDERS$speed$value,
+                            min = CROW_SLIDERS$speed$min,
+                            max = CROW_SLIDERS$speed$max,
+                            step = 1
+                        )
+                    )
+                )
+            )
         ),
     ),
 )
+
+# [Claude] Markierung für einen Legendeneintrag, nur über CSS-Klassen aus
+# www/style.css: Form (.legend-marker--dot/--cross/--line) und Farbe der
+# Datenreihe (.legend-marker--skilled/--unskilled/--survivors).
+legend_marker <- function(shape, series) {
+    tags$span(
+        class = paste("legend-marker", paste0("legend-marker--", shape), paste0("legend-marker--", series)),
+        `aria-hidden` = "true"
+    )
+}
 
 server <- function(input, output, session) {
 
@@ -321,8 +375,26 @@ server <- function(input, output, session) {
         height = function() {
             width <- session$clientData$output_crow_plot_width
             if (is.null(width) || width <= 0) PLOT_FALLBACK_HEIGHT else round(width * PLOT_HEIGHT_RATIO)
-        }
+        },
+        res = PLOT_RESOLUTION
     )
+
+    # [Claude] Legende als HTML: Markierungen und Schrift wie bei den Reglern,
+    # Inhalt aus crow_legend_items() (R/plot_crows.R), Farben über CSS-Klassen.
+    output$crow_legend <- renderUI({
+        items <- crow_legend_items(input$animation_view)
+        FLEX_ROW_WRAP_DIV(
+            id = "crow-legend",
+            gap = "gap-md",
+            lapply(seq_len(nrow(items)), function(i) {
+                FLEX_ROW_SPAN(
+                    gap = "gap-xs",
+                    legend_marker(items$shape[i], items$series[i]),
+                    tags$span(items$label[i], class = "parameter-description")
+                )
+            })
+        )
+    })
 }
 
 shinyApp(ui = ui, server = server)
