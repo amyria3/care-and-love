@@ -475,6 +475,24 @@ body {
     cursor: grabbing;
 }
 
+/* [Claude] Spur ohne Fuellung, nur Kontur (Daria: "statt grau Stroke und keine Farbe,
+   on Press Stroke dicker (nach innen)").
+   Kontur als inset box-shadow statt border: Sie liegt innen und veraendert die Groesse nicht,
+   deshalb springt beim Dickerwerden nichts.
+   Hoehe 8px (--size-2) statt Figma 4px, damit die hohle Spur als Linie mit Innenraum lesbar bleibt;
+   top 3px zentriert sie im 14px hohen Regler (wie der 10px-Griff).
+   :active greift auch am Eltern-Element .irs, solange Griff oder Spur gedrueckt sind. */
+.parameter-slider .irs--shiny .irs-line.irs-line {
+    top: 0.1875rem;          /* 3px */
+    height: var(--size-2);   /* 8px */
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--color-font-primary);
+}
+
+.parameter-slider .irs--shiny:active .irs-line.irs-line {
+    box-shadow: inset 0 0 0 2px var(--color-font-primary);
+}
+
 /* Zeile aus Label und Zahl (Figma: Frame 1) */
 .parameter-text {
     flex: 1 1 auto;
