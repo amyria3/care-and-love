@@ -7,48 +7,50 @@
 #   Krähen, die eine Hilfe-Verhaltensweise kennen, helfen erschöpften
 #   Nachbarinnen. Wer Hilfe beobachtet, kann das Verhalten lernen.
 #
-# Ablauf pro Tag (Reihenfolge = Reihenfolge im Code):
-#   1. Erholung   E <- E + r * (1 - E)
-#                 Anker: Je größer die Lücke zum Optimum, desto mehr wird
-#                 aufgeholt (wie Abkühlen nach Newton). Ohne Schocks
-#                 nähert sich jede Krähe stabil E = 1 an (Grunddynamik).
-#   2. Schock     Mit Wahrscheinlichkeit p_shock verliert eine Krähe
-#                 shock_size Energie (Krankheit, Verletzung, Futtermangel).
-#   3. Hilfe      Eine Krähe in Not (E < need_threshold) bekommt Hilfe von
-#                 der fittesten kundigen Nachbarin (Abstand < radius,
-#                 E > help_threshold).
-#                 Empfängerin +help_gain, Helferin -help_cost.
-#                 Anker: Hilfe lohnt sich nur, weil Wissen den Wert
-#                 vervielfacht (gain > cost). Die Kosten bilden die
-#                 Erschöpfung der Helferin ab; erschöpfte Krähen helfen
-#                 nicht mehr (help_threshold).
-#   4. Lernen     Unkundige Nachbarinnen, die eine Hilfe beobachten,
-#                 lernen das Verhalten mit Wahrscheinlichkeit p_learn.
-#                 Anker: Lernen ist an beobachtete Hilfe gekoppelt, Wissen
-#                 breitet sich also nur aus, wo tatsächlich geholfen wird.
-#   5. Tod        E <= 0 -> Krähe stirbt. Keine Geburten (kurzer Zeitraum).
+# Ablauf pro Tag (eine Funktion pro Schritt, Reihenfolge wie in sim_crows()):
+#   1. recover_energy()
+#                      E <- E + r * (1 - E)
+#                      Je größer die Lücke zum Optimum, desto mehr wird
+#                      aufgeholt. Ohne Schocks nähert sich jede Krähe stabil
+#                      E = 1 an (Grunddynamik ohne Hilfe).
+#   2. apply_shocks()  Mit Wahrscheinlichkeit p_shock verliert eine Krähe
+#                      shock_size Energie (Krankheit, Verletzung, Futtermangel).
+#   3. help_and_learn()
+#                      Hilfe: Eine Krähe in Not (E < need_threshold) bekommt
+#                      Hilfe von der fittesten kundigen Nachbarin
+#                      (E > help_threshold). Empfängerin +help_gain,
+#                      Helferin -help_cost. Hilfe lohnt sich, weil Wissen
+#                      ihren Wert vervielfacht (gain > cost); die Kosten
+#                      bilden die Erschöpfung der Helferin ab.
+#                      Lernen: Unkundige Nachbarinnen, die eine Hilfe
+#                      beobachten, lernen das Verhalten mit p_learn. Wissen
+#                      breitet sich also nur aus, wo tatsächlich geholfen wird.
+#   4. Tod             E <= 0 -> Krähe stirbt. Keine Geburten.
 #
 # Annahmen und Grenzen:
-#   - Positionen sind fest (kein Bewegen), Nachbarschaft = Abstand im Feld.
-#   - Eine Hilfe pro Krähe in Not und Tag; jede Helferin hilft höchstens
+#   - Positionen sind fest, Nachbarschaft = Abstand < radius im Einheitsquadrat.
+#   - Die Bedürftigsten werden zuerst versorgt; jede Helferin hilft höchstens
 #     einmal pro Tag.
-#   - Wissen geht nicht verloren, es gibt keine Trittbrettfahrer.
-#   - Kennzahlen zum Wohlbefinden beziehen sich auf lebende Krähen, die
-#     Überlebensrate wird getrennt ausgewiesen (gegen Survivorship Bias).
+#   - Hilfe kommt am selben Tag wie der Schock, kann also noch retten.
+#   - Wer heute lernt, hilft ab morgen. Wissen geht nicht verloren.
+#   - Keine Trittbrettfahrer, keine Bewegung, keine Geburten.
+#   - Wohlbefinden wird nur über Lebende gemittelt, die Überlebensrate wird
+#     getrennt ausgewiesen (gegen Survivorship Bias).
 #   - Alle Zahlenwerte sind plausible Setzungen, nicht empirisch kalibriert.
 #
 # Nur Base R, damit die App auch in Shinylive (webR) läuft.
 # =============================================================================
 
 
-#' [Claude] Standardwerte der festen Modellparameter.
-#' Die drei Regler der App überschreiben n_crows, share_skilled, p_shock.
+#' [Claude] Standardwerte aller Modellparameter.
+#' Die Regler der App überschreiben n_crows, share_skilled und p_shock.
 crow_defaults <- function() {
     list(
         n_crows        = 40,    # Anzahl Krähen
         share_skilled  = 0.10,  # Anteil Kundige zu Beginn (0..1)
         p_shock        = 0.08,  # Schockwahrscheinlichkeit pro Krähe und Tag
         n_days         = 100,   # Simulationsdauer in Tagen
+        start_energy   = c(0.6, 1.0),  # Startenergie gleichverteilt in diesem Bereich
         recovery       = 0.05,  # r: Anteil der Lücke zu E = 1, der pro Tag aufgeholt wird
         shock_size     = 0.35,  # Energieverlust pro Schock
         need_threshold = 0.40,  # unter diesem Wert braucht eine Krähe Hilfe
@@ -61,37 +63,92 @@ crow_defaults <- function() {
 }
 
 
-#' [Claude] Simuliert die Population und speichert jeden Tag.
+# --- [Claude] Die Schritte eines Tages -----------------------------------------
+# Jede Funktion bekommt den Zustand als Vektoren (eine Stelle pro Krähe) und
+# gibt den neuen Zustand zurück. So bleibt jeder Schritt einzeln testbar.
+
+#' [Claude] 1. Erholung: lebende Krähen holen einen festen Anteil der Lücke auf.
+recover_energy <- function(energy, alive, params) {
+    energy[alive] <- energy[alive] + params$recovery * (1 - energy[alive])
+    energy
+}
+
+#' [Claude] 2. Schocks: jede lebende Krähe wird mit Wahrscheinlichkeit p_shock getroffen.
+apply_shocks <- function(energy, alive, params) {
+    hit <- alive & runif(length(energy)) < params$p_shock
+    energy[hit] <- energy[hit] - params$shock_size
+    energy
+}
+
+#' [Claude] 3. Hilfe und Lernen durch Beobachtung.
+#' @param neighbours n x n Matrix, TRUE = die beiden Krähen sind Nachbarinnen
+#' @return Liste mit energy, skilled und helps (data.frame from/to der Hilfen)
+help_and_learn <- function(energy, skilled, alive, neighbours, params) {
+    in_need <- which(alive & energy < params$need_threshold)
+    in_need <- in_need[order(energy[in_need])]       # Bedürftigste zuerst
+
+    has_helped <- rep(FALSE, length(energy))         # max. 1 Hilfe pro Helferin
+    learned <- rep(FALSE, length(energy))            # wirkt erst ab morgen
+    from <- integer(0)
+    to <- integer(0)
+
+    for (needy in in_need) {
+        candidates <- which(neighbours[needy, ] & alive & skilled &
+                                !has_helped & energy > params$help_threshold)
+        if (length(candidates) == 0) next
+        helper <- candidates[which.max(energy[candidates])]
+
+        energy[needy] <- energy[needy] + params$help_gain
+        energy[helper] <- energy[helper] - params$help_cost
+        has_helped[helper] <- TRUE
+        from <- c(from, helper)
+        to <- c(to, needy)
+
+        # Beobachterinnen: unkundige Nachbarinnen von Helferin oder Empfängerin
+        observers <- which((neighbours[helper, ] | neighbours[needy, ]) &
+                               alive & !skilled)
+        learns <- observers[runif(length(observers)) < params$p_learn]
+        learned[learns] <- TRUE
+    }
+
+    list(energy = energy,
+         skilled = skilled | learned,
+         helps = data.frame(from = from, to = to))
+}
+
+
+# --- [Claude] Hauptfunktion --------------------------------------------------
+
+#' [Claude] Simuliert die Population und speichert jeden Tag für die Animation.
 #'
-#' @param params Liste, wird mit crow_defaults() aufgefüllt.
-#' @param seed   Zufallsstartwert, damit ein Lauf reproduzierbar ist.
+#' @param params Liste, fehlende Einträge kommen aus crow_defaults().
+#' @param seed   Zufallsstartwert: gleicher Seed + gleiche Parameter = gleicher Lauf.
 #' @return Liste mit
-#'   x, y     Positionen (Vektor, Länge n)
-#'   energy   Matrix [Tag 0..n_days, Krähe] mit Energie (NA = tot)
-#'   skilled  Matrix [Tag 0..n_days, Krähe] TRUE/FALSE (kundig)
+#'   x, y     Positionen (Vektor, eine Stelle pro Krähe)
+#'   energy   Matrix [Tag 0..n_days, Krähe], NA = tot
+#'   skilled  Matrix [Tag 0..n_days, Krähe], TRUE = kundig
 #'   helps    Liste je Tag: data.frame(from, to) der Hilfen dieses Tages
-#'   summary  data.frame je Tag: alive, mean_energy, share_skilled, n_helps
+#'   summary  data.frame je Tag: day, alive, mean_energy, share_skilled, n_helps
 #'   params   die verwendeten Parameter
 sim_crows <- function(params = list(), seed = 1) {
-    p <- modifyList(crow_defaults(), params)
+    params <- modifyList(crow_defaults(), params)
     set.seed(seed)
 
-    n <- max(1, round(p$n_crows))
-    n_days <- p$n_days
+    n <- max(1, round(params$n_crows))
+    n_days <- params$n_days
 
-    # --- Startzustand --------------------------------------------------------
+    # Startzustand: alle gesund, Kundige zufällig verteilt
     x <- runif(n)
     y <- runif(n)
-    energy <- runif(n, 0.6, 1.0)                 # alle starten gesund
-    skilled <- seq_len(n) <= round(p$share_skilled * n)
-    skilled <- sample(skilled)                   # Kundige zufällig verteilen
+    energy <- runif(n, params$start_energy[1], params$start_energy[2])
+    skilled <- sample(seq_len(n) <= round(params$share_skilled * n))
     alive <- rep(TRUE, n)
 
-    # Nachbarschaft einmal berechnen (Positionen ändern sich nicht)
-    dist <- as.matrix(stats::dist(cbind(x, y)))
-    neighbours <- dist < p$radius & dist > 0     # n x n, TRUE = Nachbarin
+    # Nachbarschaft einmal berechnen, weil sich die Positionen nicht ändern
+    distance <- as.matrix(stats::dist(cbind(x, y)))
+    neighbours <- distance < params$radius & distance > 0
 
-    # --- Speicher für die Animation -----------------------------------------
+    # Verlauf: Zeile 1 = Tag 0, Zeile day + 1 = Tag day
     energy_hist <- matrix(NA_real_, n_days + 1, n)
     skilled_hist <- matrix(FALSE, n_days + 1, n)
     helps_hist <- vector("list", n_days + 1)
@@ -99,69 +156,40 @@ sim_crows <- function(params = list(), seed = 1) {
     skilled_hist[1, ] <- skilled
     helps_hist[[1]] <- data.frame(from = integer(0), to = integer(0))
 
-    # --- Tagesschleife -------------------------------------------------------
     for (day in seq_len(n_days)) {
+        energy <- recover_energy(energy, alive, params)
+        energy <- apply_shocks(energy, alive, params)
 
-        # 1. Erholung
-        energy[alive] <- energy[alive] + p$recovery * (1 - energy[alive])
+        step <- help_and_learn(energy, skilled, alive, neighbours, params)
+        energy <- pmin(pmax(step$energy, 0), 1)   # Energie bleibt in [0, 1]
+        skilled <- step$skilled
 
-        # 2. Schocks
-        hit <- alive & runif(n) < p$p_shock
-        energy[hit] <- energy[hit] - p$shock_size
+        alive <- alive & energy > 0                # 4. Tod
 
-        # 3. Hilfe: die Bedürftigsten zuerst
-        in_need <- which(alive & energy < p$need_threshold)
-        in_need <- in_need[order(energy[in_need])]
-        helped_today <- rep(FALSE, n)            # jede Helferin max. 1x pro Tag
-        from <- integer(0)
-        to <- integer(0)
-
-        for (i in in_need) {
-            candidates <- which(neighbours[i, ] & alive & skilled &
-                                    !helped_today & energy > p$help_threshold)
-            if (length(candidates) == 0) next
-            helper <- candidates[which.max(energy[candidates])]
-
-            energy[i] <- energy[i] + p$help_gain
-            energy[helper] <- energy[helper] - p$help_cost
-            helped_today[helper] <- TRUE
-            from <- c(from, helper)
-            to <- c(to, i)
-
-            # 4. Lernen durch Beobachtung: Nachbarinnen von Helferin ODER Empfängerin
-            observers <- which((neighbours[helper, ] | neighbours[i, ]) &
-                                   alive & !skilled)
-            learned <- observers[runif(length(observers)) < p$p_learn]
-            skilled[learned] <- TRUE
-        }
-
-        # Energie auf [0, 1] begrenzen
-        energy <- pmin(pmax(energy, 0), 1)
-
-        # 5. Tod
-        alive <- alive & energy > 0
-
-        # Zustand speichern (Tote als NA, damit sie nicht in Mittelwerte eingehen)
         energy_hist[day + 1, ] <- ifelse(alive, energy, NA_real_)
         skilled_hist[day + 1, ] <- skilled
-        helps_hist[[day + 1]] <- data.frame(from = from, to = to)
+        helps_hist[[day + 1]] <- step$helps
     }
 
-    # --- Kennzahlen je Tag ---------------------------------------------------
+    list(x = x, y = y, energy = energy_hist, skilled = skilled_hist,
+         helps = helps_hist,
+         summary = summarise_days(energy_hist, skilled_hist, helps_hist),
+         params = params)
+}
+
+
+#' [Claude] Kennzahlen je Tag. Mittelwerte nur über Lebende; sind alle tot, NA.
+summarise_days <- function(energy_hist, skilled_hist, helps_hist) {
     alive_hist <- !is.na(energy_hist)
     n_alive <- rowSums(alive_hist)
-    summary <- data.frame(
-        day           = 0:n_days,
-        alive         = n_alive / n,  # Überlebensrate
-        mean_energy   = ifelse(n_alive > 0,
-                               rowSums(energy_hist, na.rm = TRUE) / pmax(n_alive, 1),
-                               NA_real_),  # nur Lebende
-        share_skilled = ifelse(n_alive > 0,
-                               rowSums(skilled_hist & alive_hist) / pmax(n_alive, 1),
-                               NA_real_),  # Anteil Kundige unter Lebenden
+    mean_over_alive <- function(values) {
+        ifelse(n_alive > 0, values / pmax(n_alive, 1), NA_real_)
+    }
+    data.frame(
+        day           = seq_len(nrow(energy_hist)) - 1,
+        alive         = n_alive / ncol(energy_hist),                       # Überlebensrate
+        mean_energy   = mean_over_alive(rowSums(energy_hist, na.rm = TRUE)),
+        share_skilled = mean_over_alive(rowSums(skilled_hist & alive_hist)),
         n_helps       = vapply(helps_hist, nrow, integer(1))
     )
-
-    list(x = x, y = y, energy = energy_hist, skilled = skilled_hist,
-         helps = helps_hist, summary = summary, params = p)
 }

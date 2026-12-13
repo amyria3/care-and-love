@@ -4,6 +4,23 @@ source(file = "ui_control.R", local = TRUE)
 source(file = "R/sim_crows.R", local = TRUE)
 source(file = "R/plot_crows.R", local = TRUE)
 
+# [Claude] Einstellungen der Simulationsregler an einer Stelle.
+# Die Startwerte kommen aus dem Modell (crow_defaults), damit UI und Modell
+# nie auseinanderlaufen. Anteile (0..1) erscheinen im Regler als Prozent.
+model_defaults <- crow_defaults()
+CROW_SLIDERS <- list(
+    n_crows       = list(value = model_defaults$n_crows,             min = 10, max = 100),
+    share_skilled = list(value = model_defaults$share_skilled * 100, min = 0,  max = 100),
+    p_shock       = list(value = model_defaults$p_shock * 100,       min = 0,  max = 30),
+    speed         = list(value = 7,                                  min = 1,  max = 30)  # Tage pro Sekunde
+)
+
+# [Claude] Animation und Grafik
+MIN_FRAME_MS <- 250        # kürzeste Pause zwischen zwei Bildern; R in Shinylive (webR) zeichnet langsamer
+SLIDER_DEBOUNCE_MS <- 300  # erst so lange nach der letzten Reglerbewegung neu rechnen
+PLOT_HEIGHT_RATIO <- 0.42  # Höhe = Breite * Faktor; passt in die 2:1-Platzhalterfläche abzüglich Switch
+PLOT_FALLBACK_HEIGHT <- 300 # Höhe in px, solange Shiny die Breite noch nicht kennt
+
 #CUSTOM (MY) LAYOUT:
 # Erlaubte Gap-Klassen aus der CSS-Datei auslesen
 read_gap_classes <- function(css_file = "www/style.css") {
@@ -184,12 +201,16 @@ ui <- fluidPage(
             FLEX_ROW_WRAP_DIV(
                 id = "parameter-sliders",
                 gap = "gap-md", # Figma: 16px
-                # [Claude] Wertebereiche passend zum Modell: N 10-100, Kundige 0-100 %, Schockrisiko 0-30 %
-                PARAMETER_ITEM(1, "Parameter1", default_texts$individuals_label, default_texts$parameter_1_instruction, value = 40, min = 10, max = 100),
-                PARAMETER_ITEM(2, "Parameter2", default_texts$parameter_2_label, default_texts$parameter_2_instruction, value = 10, min = 0, max = 100),
-                PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction, value = 8, min = 0, max = 30),
-                # [Claude] Geschwindigkeit: 1-30 Tage pro Sekunde, Start bei 7 (ca. 15 s für 100 Tage)
-                PARAMETER_ITEM(4, "Parameter4", default_texts$speed_label, default_texts$speed_instruction, value = 7, min = 1, max = 30)
+                # [Claude] Wertebereiche aus CROW_SLIDERS (oben in dieser Datei)
+                PARAMETER_ITEM(1, "Parameter1", default_texts$individuals_label, default_texts$parameter_1_instruction,
+                               value = CROW_SLIDERS$n_crows$value, min = CROW_SLIDERS$n_crows$min, max = CROW_SLIDERS$n_crows$max),
+                PARAMETER_ITEM(2, "Parameter2", default_texts$parameter_2_label, default_texts$parameter_2_instruction,
+                               value = CROW_SLIDERS$share_skilled$value, min = CROW_SLIDERS$share_skilled$min, max = CROW_SLIDERS$share_skilled$max),
+                PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction,
+                               value = CROW_SLIDERS$p_shock$value, min = CROW_SLIDERS$p_shock$min, max = CROW_SLIDERS$p_shock$max),
+                # [Claude] Vierter Regler: Abspielgeschwindigkeit
+                PARAMETER_ITEM(4, "Parameter4", default_texts$speed_label, default_texts$speed_instruction,
+                               value = CROW_SLIDERS$speed$value, min = CROW_SLIDERS$speed$min, max = CROW_SLIDERS$speed$max)
             ),
             #START: Platzhalter nach Figma-Komponente "flex-row flex-wrap" (Button mit Play-Symbol)
             tags$button(
@@ -225,83 +246,81 @@ server <- function(input, output, session) {
     # [Claude] Simulation und Animation (Code von Claude, 13.12.2026)
     # =========================================================================
 
-    # [Claude] Regler in Modellparameter übersetzen (Prozent -> Anteil 0..1).
-    # Leere Eingaben (z. B. während des Tippens) fallen auf Standardwerte zurück.
-    current_params <- function() {
-        value_or <- function(x, default) if (is.null(x) || is.na(x)) default else x
-        list(
-            n_crows       = value_or(input$Parameter1_sliderInputId, 40),
-            share_skilled = value_or(input$Parameter2_sliderInputId, 10) / 100,
-            p_shock       = value_or(input$Parameter3_sliderInputId, 8) / 100
-        )
+    # [Claude] Reglerwert lesen; leer oder ungültig (z. B. beim Laden) -> Startwert
+    slider_value <- function(input_id, setting) {
+        value <- input[[input_id]]
+        if (is.null(value) || is.na(value)) setting$value else value
     }
 
-    # [Claude] Zustand: das aktuelle Simulationsergebnis, der angezeigte Tag,
-    # ob gerade abgespielt wird, und der Zufallsstartwert (seed) des Laufs.
-    seed <- reactiveVal(1)
-    sim <- reactiveVal(sim_crows(list(), seed = 1))
-    day <- reactiveVal(0)
-    running <- reactiveVal(FALSE)
+    # [Claude] Modellregler gebündelt, Prozent -> Anteil 0..1, und entprellt:
+    # neu gerechnet wird erst, wenn der Regler kurz stillsteht.
+    model_params <- debounce(reactive(list(
+        n_crows       = slider_value("Parameter1_sliderInputId", CROW_SLIDERS$n_crows),
+        share_skilled = slider_value("Parameter2_sliderInputId", CROW_SLIDERS$share_skilled) / 100,
+        p_shock       = slider_value("Parameter3_sliderInputId", CROW_SLIDERS$p_shock) / 100
+    )), SLIDER_DEBOUNCE_MS)
 
-    # [Claude] Modellregler gebündelt und entprellt: erst 300 ms nach der
-    # letzten Bewegung wird neu gerechnet, nicht bei jedem Zwischenwert.
-    model_params <- debounce(reactive(current_params()), 300)
+    # [Claude] Zustand der Animation
+    seed <- reactiveVal(1)          # Zufallsstartwert des angezeigten Laufs
+    sim <- reactiveVal(NULL)        # Ergebnis von sim_crows()
+    day <- reactiveVal(0)           # angezeigter Tag
+    running <- reactiveVal(FALSE)   # spielt die Animation gerade?
 
-    # [Claude] Vorschau: Jede Änderung an N, Anteil Kundige oder Schockrisiko
-    # rechnet sofort einen neuen Lauf und zeigt Tag 0. Eine laufende
-    # Animation stoppt dabei, weil sie zu den alten Werten gehört.
-    observeEvent(model_params(), {
+    show_new_run <- function() {
         sim(sim_crows(model_params(), seed = seed()))
         day(0)
+    }
+
+    # [Claude] Vorschau: Jede Änderung an Anzahl, Kundigen oder Schockrisiko
+    # rechnet sofort einen neuen Lauf und zeigt Tag 0. Eine laufende
+    # Animation stoppt, weil sie zu den alten Werten gehört.
+    observeEvent(model_params(), {
         running(FALSE)
+        show_new_run()
     })
 
     # [Claude] Start-Button: spielt den angezeigten Lauf ab. Wurde er schon
-    # (teilweise) abgespielt, gibt es vorher einen neuen Zufallslauf mit
-    # denselben Reglerwerten, damit jeder weitere Klick etwas Neues zeigt.
+    # (teilweise) gezeigt, vorher neuer Zufallslauf mit denselben Reglerwerten,
+    # damit jeder weitere Klick etwas Neues zeigt.
     observeEvent(input$`start-simulation`, {
         if (day() > 0) {
             seed(seed() + 1)
-            sim(sim_crows(model_params(), seed = seed()))
+            show_new_run()
         }
-        day(0)
         running(TRUE)
     })
 
-    # [Claude] Animation: solange running, nach jeder Pause weiterschalten.
-    # Pro Bild mindestens 250 ms Pause, weil R in Shinylive (webR) langsamer
-    # zeichnet. Ist die Wunschgeschwindigkeit höher, springt ein Bild mehrere
-    # Tage weiter, statt die Pause zu verkürzen.
-    #   Pause  = max(250 ms, 1000 / Tage pro Sekunde)
-    #   Sprung = Tage pro Sekunde * Pause in Sekunden (mindestens 1 Tag)
-    # Weil input$Parameter4_sliderInputId hier gelesen wird, greift eine neue
-    # Geschwindigkeit sofort, auch mitten in der Animation.
+    # [Claude] Animation: Bild für Bild weiterschalten, solange running.
+    #   Pause  = max(MIN_FRAME_MS, 1000 / Tage pro Sekunde)
+    #   Sprung = Tage pro Sekunde * Pause in Sekunden, mindestens 1 Tag
+    # Hohe Geschwindigkeit überspringt also Tage, statt die Pause zu verkürzen.
+    # Weil der Geschwindigkeitsregler hier gelesen wird, wirkt er sofort.
     observe({
         req(running())
-        speed <- input$Parameter4_sliderInputId
-        if (is.null(speed) || is.na(speed) || speed <= 0) speed <- 7
-        pause_ms <- max(250, 1000 / speed)
+        speed <- max(CROW_SLIDERS$speed$min, slider_value("Parameter4_sliderInputId", CROW_SLIDERS$speed))
+        pause_ms <- max(MIN_FRAME_MS, 1000 / speed)
         days_per_frame <- max(1, round(speed * pause_ms / 1000))
         invalidateLater(round(pause_ms))
+
         isolate({
-            n_days <- sim()$params$n_days
-            if (day() < n_days) {
-                day(min(day() + days_per_frame, n_days))
+            last_day <- sim()$params$n_days
+            if (day() < last_day) {
+                day(min(day() + days_per_frame, last_day))
             } else {
                 running(FALSE)
             }
         })
     })
 
-    # [Claude] Grafik: zeichnet den aktuellen Tag in der gewählten Ansicht.
-    # Höhe folgt der Breite (Verhältnis wie die Platzhalter-Fläche, abzüglich Switch).
+    # [Claude] Grafik des angezeigten Tags in der gewählten Ansicht
     output$crow_plot <- renderPlot(
         {
+            req(sim())
             plot_crows(sim(), day(), view = input$animation_view)
         },
         height = function() {
             width <- session$clientData$output_crow_plot_width
-            if (is.null(width) || width <= 0) 300 else round(width * 0.42)
+            if (is.null(width) || width <= 0) PLOT_FALLBACK_HEIGHT else round(width * PLOT_HEIGHT_RATIO)
         }
     )
 }
