@@ -1,5 +1,8 @@
 library(shiny)
 source(file = "ui_control.R", local = TRUE)
+# [Claude] Krähenmodell und Zeichnung laden (eigene Dateien im Ordner R/)
+source(file = "R/sim_crows.R", local = TRUE)
+source(file = "R/plot_crows.R", local = TRUE)
 
 #CUSTOM (MY) LAYOUT:
 # Erlaubte Gap-Klassen aus der CSS-Datei auslesen
@@ -96,13 +99,14 @@ default_texts <- list(
     subtitle = "in Crawl population",
     introduction = "Diese Simulation stellt da,  wie es einer Krähenpopulation so geht, je nach dem wie viele Mitglieder der Krähen-Community bestimmte Verhaltensweisen kennen (oder eben nicht).",
     parameter_heading = "Parameter der Simulation",
-    parameter_1_instruction = "Hier können Sie die Parameter 1 der Simulation einstellen.",
-    parameter_2_instruction = "Hier können Sie die Parameter 2 der Simulation einstellen.",
-    parameter_3_instruction = "Hier können Sie die Parameter 3 der Simulation einstellen.",
+    # [Claude] Texte der drei Regler an das Krähenmodell angepasst (vorher Platzhalter)
+    parameter_1_instruction = "Wie viele Krähen leben im Feld.",
+    parameter_2_instruction = "Prozent der Krähen, die zu Beginn wissen, wie man erschöpften Nachbarinnen hilft.",
+    parameter_3_instruction = "Wahrscheinlichkeit pro Tag in Prozent, dass eine Krähe Krankheit, Verletzung oder Futtermangel erleidet.",
     individuals_label = "Anzahl der Individuen",
-    parameter_2_label = "Parameter 2",
-    parameter_3_label = "Parameter 3",
-    animation_label = "Animation der Krähenpopulation (Platzhalter)",
+    parameter_2_label = "Anteil Kundige (%)",
+    parameter_3_label = "Schockrisiko (%)",
+    animation_label = "Animation der Krähenpopulation: Punkte sind Krähen, Linien sind Hilfen",
     start_label = "Starte die Simulation"
 )
 
@@ -153,7 +157,11 @@ ui <- fluidPage(
                     inline = TRUE
                 )
             ),
-            div(class = "animation-canvas", role = "img", `aria-label` = default_texts$animation_label)
+            # [Claude] Platzhalter-Fläche bekommt die Grafik der Simulation
+            div(
+                class = "animation-canvas", role = "img", `aria-label` = default_texts$animation_label,
+                plotOutput("crow_plot", width = "100%", height = "auto")
+            )
         ),
 
         #CONTROLS: Parameter Sliders
@@ -165,15 +173,17 @@ ui <- fluidPage(
             FLEX_ROW_WRAP_DIV(
                 id = "parameter-sliders",
                 gap = "gap-md", # Figma: 16px
-                PARAMETER_ITEM(1, "Parameter1", default_texts$individuals_label, default_texts$parameter_1_instruction),
-                PARAMETER_ITEM(2, "Parameter2", default_texts$parameter_2_label, default_texts$parameter_2_instruction),
-                PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction)
+                # [Claude] Wertebereiche passend zum Modell: N 10-100, Kundige 0-100 %, Schockrisiko 0-30 %
+                PARAMETER_ITEM(1, "Parameter1", default_texts$individuals_label, default_texts$parameter_1_instruction, value = 40, min = 10, max = 100),
+                PARAMETER_ITEM(2, "Parameter2", default_texts$parameter_2_label, default_texts$parameter_2_instruction, value = 10, min = 0, max = 100),
+                PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction, value = 8, min = 0, max = 30)
             ),
             #START: Platzhalter nach Figma-Komponente "flex-row flex-wrap" (Button mit Play-Symbol)
             tags$button(
                 id = "start-simulation",
                 type = "button",
-                class = "flex-row gap-compact start-button self-end mt-auto", # rechts unten in app-controls
+                # [Claude] "action-button" ergänzt: Damit meldet Shiny Klicks als input$`start-simulation` (Zähler 0, 1, 2, ...)
+                class = "flex-row gap-compact start-button self-end mt-auto action-button", # rechts unten in app-controls
                 tags$span(class = "start-button-icon", `aria-hidden` = "true"),
                 tags$span(default_texts$start_label, class = "button-label")
             ),
@@ -196,6 +206,60 @@ server <- function(input, output, session) {
     sync_CONTROL_SLIDER("Parameter1")
     sync_CONTROL_SLIDER("Parameter2")
     sync_CONTROL_SLIDER("Parameter3")
+
+    # =========================================================================
+    # [Claude] Simulation und Animation (Code von Claude, 13.12.2026)
+    # =========================================================================
+
+    # [Claude] Regler in Modellparameter übersetzen (Prozent -> Anteil 0..1).
+    # Leere Eingaben (z. B. während des Tippens) fallen auf Standardwerte zurück.
+    current_params <- function() {
+        value_or <- function(x, default) if (is.null(x) || is.na(x)) default else x
+        list(
+            n_crows       = value_or(input$Parameter1_sliderInputId, 40),
+            share_skilled = value_or(input$Parameter2_sliderInputId, 10) / 100,
+            p_shock       = value_or(input$Parameter3_sliderInputId, 8) / 100
+        )
+    }
+
+    # [Claude] Zustand: das aktuelle Simulationsergebnis und der angezeigte Tag
+    sim <- reactiveVal(sim_crows(list(n_crows = 40, share_skilled = 0.10, p_shock = 0.08), seed = 1))
+    day <- reactiveVal(0)
+    running <- reactiveVal(FALSE)
+
+    # [Claude] Start-Button: neuen Lauf mit den aktuellen Reglern rechnen
+    # (der ganze Lauf dauert Millisekunden) und die Animation bei Tag 0 starten.
+    # Der Seed ist die Klickzahl: jeder Klick ein neuer, aber wiederholbarer Lauf.
+    observeEvent(input$`start-simulation`, {
+        sim(sim_crows(current_params(), seed = input$`start-simulation`))
+        day(0)
+        running(TRUE)
+    })
+
+    # [Claude] Animation: solange running, alle 150 ms einen Tag weiterschalten
+    observe({
+        req(running())
+        invalidateLater(150)
+        isolate({
+            if (day() < sim()$params$n_days) {
+                day(day() + 1)
+            } else {
+                running(FALSE)
+            }
+        })
+    })
+
+    # [Claude] Grafik: zeichnet den aktuellen Tag in der gewählten Ansicht.
+    # Höhe folgt der Breite (Verhältnis wie die Platzhalter-Fläche, abzüglich Switch).
+    output$crow_plot <- renderPlot(
+        {
+            plot_crows(sim(), day(), view = input$animation_view)
+        },
+        height = function() {
+            width <- session$clientData$output_crow_plot_width
+            if (is.null(width) || width <= 0) 300 else round(width * 0.42)
+        }
+    )
 }
 
 shinyApp(ui = ui, server = server)
