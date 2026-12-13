@@ -128,8 +128,9 @@ default_texts <- list(
     introduction = "Diese Simulation stellt da,  wie es einer Krähenpopulation so geht, je nach dem wie viele Mitglieder der Krähen-Community bestimmte Verhaltensweisen kennen (oder eben nicht).",
     parameter_heading = "Parameter der Simulation",
     # [Claude] Texte der drei Regler an das Krähenmodell angepasst (vorher Platzhalter)
-    parameter_1_instruction = "Wie viele Krähen leben im Feld.",
-    parameter_2_instruction = "Prozent der Krähen, die zu Beginn wissen, wie man erschöpften Nachbarinnen hilft.",
+    parameter_1_instruction = "Wie viele Krähen zu Beginn im Feld leben. Während der Simulation: wie viele noch leben.",
+    # [Claude] Anteile immer mit Bezug ("Anteil an ...")
+    parameter_2_instruction = "Anteil an der Startpopulation, der zu Beginn weiß, wie man erschöpften Nachbarinnen hilft. Während der Simulation: Anteil an der Startpopulation, der kundig ist und lebt.",
     parameter_3_instruction = "Wahrscheinlichkeit pro Tag in Prozent, dass eine Krähe Krankheit, Verletzung oder Futtermangel erleidet.",
     individuals_label = "Anzahl der Individuen",
     parameter_2_label = "Anteil Kundige (%)",
@@ -147,16 +148,17 @@ default_texts <- list(
         list(term = "Kundig",
              text = "Die Krähe kennt eine Form der Unterstützung, etwa Futter teilen, eine geschwächte Nachbarin bewachen oder sie nach einem Konflikt beruhigen. Kundige helfen erschöpften Nachbarinnen; wer dabei zusieht, kann es lernen."),
         list(term = "Schockrisiko",
-             text = "Wahrscheinlichkeit pro Tag für ein Ereignis, das viel Kraft kostet: Krankheit, Verletzung (z. B. durch Greifvögel oder Verkehr), ein Kälteeinbruch oder ein Tag ohne Futter."),
+             text = "Wahrscheinlichkeit pro Tag für ein Ereignis, das viel Kraft kostet: Krankheit, Verletzung (z.\u00a0B. durch Greifvögel oder Verkehr), ein Kälteeinbruch oder ein Tag ohne Futter."),
         list(term = "Energie",
-             text = "Grob die körperliche Verfassung, wie man sie an Futterzustand, Fettreserven, Gefieder und Aktivität ablesen würde. 1 = voll fit, 0 = tot.")
+             text = "Grob die körperliche Verfassung, wie man sie an Futterzustand, Fettreserven, Gefieder und Aktivität ablesen würde. 1\u00a0= voll fit, 0\u00a0= tot.")
     ),
-    # [Claude] Forschungsbezüge, per Websuche geprüft (13.12.2026)
+    # [Claude] Forschungsbezüge, per Websuche geprüft (13.12.2026).
+    # \u00a0 = geschütztes Leerzeichen: Kürzel wie "Soc. B" nicht umbrechen
     background_sources_intro = "Bezüge aus der Forschung: Rabenvögel lernen sozial und reagieren auf Not anderer.",
     background_sources = list(
-        list(label = "Cornell, Marzluff & Pecoraro (2012): Amerikanerkrähen geben Wissen über gefährliche Menschen weiter. Proc. R. Soc. B",
+        list(label = "Cornell, Marzluff &\u00a0Pecoraro (2012): Amerikanerkrähen geben Wissen über gefährliche Menschen weiter. Proc.\u00a0R.\u00a0Soc.\u00a0B",
              url = "https://pmc.ncbi.nlm.nih.gov/articles/PMC3234554/"),
-        list(label = "Fraser & Bugnyar (2010): Kolkraben trösten Artgenossen nach Konflikten. PLoS ONE",
+        list(label = "Fraser &\u00a0Bugnyar (2010): Kolkraben trösten Artgenossen nach Konflikten. PLoS\u00a0ONE",
              url = "https://pmc.ncbi.nlm.nih.gov/articles/PMC2868892/")
     )
 )

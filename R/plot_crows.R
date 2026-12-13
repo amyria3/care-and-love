@@ -25,10 +25,12 @@ DEAD_MARK_WIDTH <- 1.5   # Strichstärke des Kreuzes
 LINE_WIDTH <- 3          # Kurven im Verlauf
 HELP_LINE_WIDTH <- 3     # Linien für Hilfen
 CONTOUR_EXTRA_WIDTH <- 2 # so viel breiter ist die dunkle Kontur grüner Linien
+LABEL_MIN_GAP <- 8      # Mindestabstand zweier Kurvenbeschriftungen, in Prozentpunkten
+LABEL_MIN_Y <- 6        # Beschriftungen nicht tiefer als 6 %, damit sie über der x-Achse stehen
 
 # [Claude] Anordnung (Ränder in Textzeilen: unten, links, oben, rechts)
-PANEL_MARGINS_FIELD    <- c(2, 0.05, 2, 1.5) # links bündig mit Schalter und Legende (0.05: Rahmenlinie nicht abschneiden)
-PANEL_MARGINS_TIMELINE <- c(2, 3, 2, 2.5)    # links Platz für die y-Achse, rechts für "Tag"
+PANEL_MARGINS_FIELD    <- c(2, 0.05, 2.5, 1.5) # links bündig mit Schalter und Legende (0.05: Rahmenlinie nicht abschneiden)
+PANEL_MARGINS_TIMELINE <- c(2, 3, 2.5, 7.5)  # links y-Achse, oben Titel + Erklärung, rechts Kurvenbeschriftung und "Tag"
 # unten in beiden Hälften gleich hoch, damit Feldrahmen und x-Achse auf einer Linie enden
 FIELD_PADDING <- 0.05   # Abstand der Krähen zum Feldrahmen (Feld = Einheitsquadrat)
 
@@ -101,34 +103,64 @@ crow_fill <- function(energy, skilled, view) {
 }
 
 
-#' [Claude] Verlauf: Kennzahlen von Tag 0 bis `day`.
+#' [Claude] Verlauf: Kennzahlen von Tag 0 bis `day`, in Prozent.
+#' Alle Werte beziehen sich auf alle Krähen beim Start (Tote zählen mit 0),
+#' darum ist "Überlebende" die Obergrenze für die andere Kurve.
+#' Jede Kurve trägt an ihrem Ende Name und aktuellen Wert.
 draw_timeline <- function(sim, day, view) {
     history <- sim$summary[seq_len(day + 1), ]
+    to_percent <- function(x) x * 100
 
     par(mar = PANEL_MARGINS_TIMELINE, mgp = c(1.8, 0.5, 0), tcl = -0.3)
-    plot(NA, xlim = c(0, sim$params$n_days), ylim = c(0, 1),
+    plot(NA, xlim = c(0, sim$params$n_days), ylim = c(0, 100),
          xlab = "", ylab = "", las = 1, bty = "l")
     # Achsenbeschriftung rechts neben dem Ende der x-Achse statt zentriert darunter
     text(par("usr")[2], par("usr")[3], "Tag", pos = 4, xpd = NA)
 
-    # Alle Kurven sind Anteile der Startpopulation; "Überlebende" ist in
-    # beiden Ansichten die Obergrenze, an der man die anderen Kurven misst.
-    title(main = "Anteil der Startpopulation", adj = 0, font.main = 1, cex.main = 1)
-    lines(history$day, history$alive, col = crow_colors$survivors, lwd = LINE_WIDTH)
     if (is_skills_view(view)) {
-        draw_with_contour(function(col, lwd) {
-            lines(history$day, history$skilled_alive, col = col, lwd = lwd)
-        }, LINE_WIDTH)
+        title_text <- "Wissen in der Gruppe"
+        subtitle_text <- "Anteil an der Startpopulation, in %"
+        second <- list(values = to_percent(history$skilled_alive), label = "kundig & lebend",
+                       draw = function(x, y) draw_with_contour(function(col, lwd) lines(x, y, col = col, lwd = lwd), LINE_WIDTH))
     } else {
-        lines(history$day, history$energy, col = crow_colors$unskilled, lwd = LINE_WIDTH)
+        title_text <- "Wohlbefinden der Gruppe"
+        subtitle_text <- "Anteil an der Startpopulation bzw. \u00d8 Energie der Startpopulation, in %"
+        second <- list(values = to_percent(history$energy), label = "\u00d8 Energie",
+                       draw = function(x, y) lines(x, y, col = crow_colors$unskilled, lwd = LINE_WIDTH))
     }
+    title(main = title_text, adj = 0, font.main = 1, cex.main = 1, line = 1.1)
+    mtext(subtitle_text, side = 3, adj = 0, line = 0.2, cex = 0.8)
+
+    survivors <- to_percent(history$alive)
+    lines(history$day, survivors, col = crow_colors$survivors, lwd = LINE_WIDTH)
+    second$draw(history$day, second$values)
+
+    label_line_ends(day,
+                    values = c(tail(survivors, 1), tail(second$values, 1)),
+                    labels = c("\u00dcberlebende", second$label))
 
     # Aussterben sichtbar markieren, sobald die Animation dort angekommen ist
     gone <- extinction_day(history)
     if (!is.na(gone) && length(sim$x) > 0) {   # bei 0 Krähen gibt es nichts, das ausstirbt
         abline(v = gone, lty = 2, col = crow_colors$ink)
-        text(gone, 1, "ausgestorben", pos = 4, cex = 0.9, xpd = NA)
+        text(gone, 100, "ausgestorben", pos = 4, cex = 0.9, xpd = NA)
     }
+}
+
+
+#' [Claude] Schreibt "Name Wert %" rechts neben das Ende jeder Kurve.
+#' Liegen zwei Enden zu nah beieinander (z. B. beide 0 % nach dem
+#' Aussterben), werden die Beschriftungen auseinandergeschoben; außerdem
+#' bleiben sie über der x-Achse, damit sie "Tag" nicht überdecken.
+label_line_ends <- function(day, values, labels) {
+    y <- pmax(values, LABEL_MIN_Y)
+    order_up <- order(y)
+    for (k in seq_along(order_up)[-1]) {
+        below <- y[order_up[k - 1]]
+        if (y[order_up[k]] - below < LABEL_MIN_GAP) y[order_up[k]] <- below + LABEL_MIN_GAP
+    }
+    text(day, y, paste0(labels, " ", round(values), " %"),
+         pos = 4, cex = 0.85, xpd = NA)
 }
 
 
