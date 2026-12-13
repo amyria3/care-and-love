@@ -22,6 +22,8 @@ h1, h2, h3, h4, h5, h6, p {
     --color-transparent: transparent;
     --color-signal-green: #00FF37;
     --color-mid-gray: #C8C7C5;
+    --color-neutral-gray: #B5B5B5;  /* Figma: Start-Button Kreis */
+    --color-neutral-light: #D9D9D9; /* Figma: Start-Button Play-Symbol */
 
         /* Primitive Scale */
     --size-0: 0;
@@ -96,6 +98,8 @@ h1, h2, h3, h4, h5, h6, p {
     --color-surface-muted: var(--color-light-gray);
     --color-control-track: var(--color-mid-gray);
     --color-control-active: var(--color-signal-green);
+    --color-button-surface: var(--color-neutral-gray);
+    --color-button-icon: var(--color-neutral-light);
 }
 
  /*LAYOUT BASIC*/
@@ -582,7 +586,7 @@ body {
     width: 3.375rem;
     height: 3.375rem;
     border-radius: var(--radius-full);
-    background: var(--color-surface-placeholder);
+    background: var(--color-button-surface);
 }
 
 .start-button-icon::after {
@@ -590,11 +594,11 @@ body {
     content: "";
     position: absolute;
     top: 50%;
-    left: 58%;
+    left: 55%;
     transform: translate(-50%, -50%);
-    width: 2rem;
-    height: 2.25rem;
-    background: var(--color-surface-muted);
+    width: 1.875rem;  /* sichtbares Dreieck ca. 26px wie in Figma */
+    height: 2rem;
+    background: var(--color-button-icon);
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 40'%3E%3Cpolygon points='4,6.8 27.76,20 4,33.2' fill='black' stroke='black' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 40'%3E%3Cpolygon points='4,6.8 27.76,20 4,33.2' fill='black' stroke='black' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
