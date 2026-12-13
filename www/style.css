@@ -566,7 +566,10 @@ body {
     min-width: min(var(--item-min), 100%); /* wie Einfuehrungstext */
     aspect-ratio: 2 / 1;
     padding: var(--padding-compact); /* Figma: 10px */
-    background: var(--color-surface-placeholder);
+    /* [Claude] Das Grau (surface-placeholder) war nur Platzhalter. Die Flaeche zeigt jetzt
+       den Plot des Kraehenmodells und nimmt deshalb die Seitenfarbe an (#FFFCF2).
+       Der Plot-Hintergrund in R muss dieselbe Farbe haben, sonst entsteht ein Kasten. */
+    background: var(--color-surface-primary);
 }
 
 /* Start-Button: Platzhalter (Figma: Kreis 54px, Play-Symbol, button-label) */
