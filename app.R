@@ -134,7 +134,7 @@ ui <- fluidPage(
     #ANIMATION + CONTROLS: gleiches Muster wie die Einfuehrung (split-large 2/3 + split-small 1/3, bricht unter 3 x --split-min um)
     FLEX_ROW_WRAP_DIV(
         id = "app-simulation",
-        gap = "gap-md",
+        gap = "gap-compact", # gleicher Gap wie app-introduction, damit die Spalten buendig sind
         class = "mb-md",
 
         #ANIMATION: Platzhalter nach Figma-Frame "Krähe Animation". Der Tab-Switch Wellbeing/Skills folgt spaeter.
