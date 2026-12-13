@@ -411,7 +411,7 @@ body {
 }
 .tab-label {
     font-family: var(--font-family-default);
-    font-size: 0.875rem; /* 14px, liegt ausserhalb der Skala: siehe offene Punkte */
+    font-size: var(--font-size-md); /* Figma 14px, an Skala angepasst: 16px */
     line-height: normal;
 }
 .button-label {
@@ -497,12 +497,71 @@ body {
     margin: 0;
 }
 
+/* SWITCH Wellbeing/Skills (Figma: Pille color/surface-muted, Padding 4px,
+   aktives Feld mit 1px Rahmen font-primary). Basis: Shiny radioButtons(inline = TRUE).
+   Figma-Abweichungen an die Skala: Innenabstand 8px statt 8/10px, Schrift 16px statt 14px. */
+.view-switch {
+    width: auto; /* ueberschreibt .flex-col > * { width: 100% } */
+}
+
+.view-switch .shiny-input-container {
+    width: auto;
+    margin: 0;
+}
+
+.view-switch .shiny-options-group {
+    display: flex;
+    gap: var(--space-none);
+    padding: var(--padding-xs);
+    border-radius: var(--radius-full);
+    background: var(--color-surface-muted);
+}
+
+.view-switch .radio-inline {
+    margin: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+/* Radio-Kreis unsichtbar, aber per Tastatur bedienbar */
+.view-switch input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+}
+
+.view-switch .radio-inline span {
+    display: block;
+    padding: var(--padding-xs) var(--padding-sm);
+    border: 1px solid transparent;
+    border-radius: var(--radius-full);
+    font-family: var(--font-family-default);
+    font-size: var(--font-size-md);
+    line-height: normal;
+    color: var(--color-font-primary);
+}
+
+.view-switch input[type="radio"]:checked + span {
+    border-color: var(--color-font-primary);
+}
+
+.view-switch input[type="radio"]:focus-visible + span {
+    outline: 2px solid var(--color-font-primary);
+    outline-offset: 2px;
+}
+
+.animation-canvas {
+    flex: 1 1 auto;
+}
+
 /* Animation: Platzhalter (Figma: 435 x 218, color/surface-placeholder, Padding 16px) */
 .animation-placeholder {
     width: 100%;
     min-width: min(var(--item-min), 100%); /* wie Einfuehrungstext */
     aspect-ratio: 2 / 1;
-    padding: var(--padding-md);
+    padding: var(--padding-compact); /* Figma: 10px */
     background: var(--color-surface-placeholder);
 }
 

@@ -137,12 +137,23 @@ ui <- fluidPage(
         gap = "gap-xl", #wie app-introduction
         class = "mb-md",
 
-        #ANIMATION: Platzhalter nach Figma-Frame "Krähe Animation". Der Tab-Switch Wellbeing/Skills folgt spaeter.
-        div(
+        #ANIMATION: Platzhalter nach Figma-Frame "Krähe Animation", Switch Wellbeing/Skills oben links
+        FLEX_COL_DIV(
             id = "app-animation",
+            gap = "gap-compact",
             class = "animation-placeholder split-large",
-            role = "img",
-            `aria-label` = default_texts$animation_label
+            #SWITCH: normale Shiny-radioButtons, per CSS als Pille gestylt (.view-switch). Wert in input$animation_view
+            div(
+                class = "view-switch self-start",
+                radioButtons(
+                    inputId = "animation_view",
+                    label = NULL,
+                    choices = c("Wellbeing", "Skills"),
+                    selected = "Wellbeing",
+                    inline = TRUE
+                )
+            ),
+            div(class = "animation-canvas", role = "img", `aria-label` = default_texts$animation_label)
         ),
 
         #CONTROLS: Parameter Sliders
