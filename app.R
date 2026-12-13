@@ -125,7 +125,7 @@ ui <- fluidPage(
 
     FLEX_ROW_WRAP_DIV(
         id = "app-introduction",
-        gap = "gap-compact",
+        gap = "gap-xl",
         class = "mb-xl",
         p(default_texts$introduction, class = "app-introduction split-large"),
         img(src = "images/crowl.png", class = "app-introduction-image split-small")
@@ -134,7 +134,7 @@ ui <- fluidPage(
     #ANIMATION + CONTROLS: gleiches Muster wie die Einfuehrung (split-large 2/3 + split-small 1/3, bricht unter 3 x --split-min um)
     FLEX_ROW_WRAP_DIV(
         id = "app-simulation",
-        gap = "gap-compact", # gleicher Gap wie app-introduction, damit die Spalten buendig sind
+        gap = "gap-xl", #wie app-introduction
         class = "mb-md",
 
         #ANIMATION: Platzhalter nach Figma-Frame "Krähe Animation". Der Tab-Switch Wellbeing/Skills folgt spaeter.
@@ -157,18 +157,17 @@ ui <- fluidPage(
                 PARAMETER_ITEM(1, "Parameter1", default_texts$individuals_label, default_texts$parameter_1_instruction),
                 PARAMETER_ITEM(2, "Parameter2", default_texts$parameter_2_label, default_texts$parameter_2_instruction),
                 PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction)
-            )
-        )
+            ),
+            #START: Platzhalter nach Figma-Komponente "flex-row flex-wrap" (Button mit Play-Symbol)
+            tags$button(
+                id = "start-simulation",
+                type = "button",
+                class = "flex-row gap-compact start-button self-end mt-auto", # rechts unten in app-controls
+                tags$span(class = "start-button-icon", `aria-hidden` = "true"),
+                tags$span(default_texts$start_label, class = "button-label")
+            ),
+        ),
     ),
-
-    #START: Platzhalter nach Figma-Komponente "flex-row flex-wrap" (Button mit Play-Symbol)
-    tags$button(
-        id = "start-simulation",
-        type = "button",
-        class = "flex-row gap-compact start-button",
-        tags$span(class = "start-button-icon", `aria-hidden` = "true"),
-        tags$span(default_texts$start_label, class = "button-label")
-    )
 )
 
 server <- function(input, output, session) {

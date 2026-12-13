@@ -113,6 +113,11 @@ h1, h2, h3, h4, h5, h6, p {
     flex-direction: row;
 }
 
+/* Ausrichtung einzelner Kinder im Flex-Container (quer zur Hauptachse) */
+.self-start { align-self: flex-start; }
+.self-center { align-self: center; }
+.self-end { align-self: flex-end; }
+
 .flex-row-wrap {
     display: flex;
     flex-direction: row;
@@ -207,6 +212,7 @@ h1, h2, h3, h4, h5, h6, p {
 .mt-lg { margin-top: var(--margin-lg); }
 .mt-xl { margin-top: var(--margin-xl); }
 .mt-compact { margin-top: var(--margin-compact); }
+.mt-auto { margin-top: auto; } /* schiebt ein Element in einer flex-col ans untere Ende */
 
 .mr-none { margin-right: var(--margin-none); }
 .mr-xs { margin-right: var(--margin-xs); }
@@ -502,8 +508,7 @@ body {
 
 /* Start-Button: Platzhalter (Figma: Kreis 54px, Play-Symbol, button-label) */
 .start-button {
-    width: auto;
-    align-self: flex-start;
+    width: auto; /* Ausrichtung per Utility-Klasse (self-start / self-end) */
     align-items: center;
     padding: 0;
     border: 0;
