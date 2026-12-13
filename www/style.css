@@ -9,6 +9,10 @@ h1, h2, h3, h4, h5, h6, p {
     padding: 0;
 }
 
+.container-fluid > div {
+    max-width: 80rem;
+}
+
 :root {
         /*Primitive Colors*/
     --color-almost-black: #121212;
@@ -79,6 +83,11 @@ h1, h2, h3, h4, h5, h6, p {
     --padding-xl: var(--space-xl);
     --padding-compact: var(--size-compact);
 
+        /* Eckenradien (Figma: radius/sm, radius/full) */
+    --radius-none: var(--size-0);
+    --radius-sm: var(--size-1);   /* 4px: Ecken des Play-Symbols */
+    --radius-full: 999px;         /* Pille und Kreis: Tabs, Slider-Spur, Knopf, Marker, Start-Button */
+
         /* Semantische Farben */
     --color-surface-primary: var(--color-yellowish-white);
     --color-font-primary: var(--color-almost-black);
@@ -110,12 +119,43 @@ h1, h2, h3, h4, h5, h6, p {
     flex-wrap: wrap;
 }
 
-/* Element in einem Wrap-Container: waechst von 14rem (224px) bis 31.25rem (500px).
-   14rem = Mindestbreite fuer Regler und Textzeile. */
+/* GEMEINSAME MIN/MAX-BREITEN fuer Inhaltsbloecke.
+   --item-min: Mindestbreite von Einfuehrungstext, Vogel-Bild, Animations-Platzhalter und Reglern.
+   --item-max: Maximalbreite von Vogel-Bild und Regler-Containern.
+   min(..., 100%) verhindert Ueberlauf auf sehr schmalen Bildschirmen. */
+:root {
+    --item-min: 14rem; /* 224px */
+    --item-max: 40rem; /* 640px */
+}
+
+/* Element in einem Wrap-Container: waechst von --item-min bis --item-max. */
 .wrap-item {
-    flex: 1 1 14rem;
-    min-width: 14rem;
-    max-width: 31.25rem;
+    flex: 1 1 var(--item-min);
+    min-width: min(var(--item-min), 100%);
+    max-width: var(--item-max);
+}
+
+/* SPLIT: gross/klein im Verhaeltnis 2:1 (66 % / 33 %), wiederholbar.
+   Eltern-Element: .flex-row-wrap (+ beliebige gap-Klasse).
+   Logik:
+   1. flex-grow 2 : 1 verteilt den freien Platz 2 : 1.
+   2. flex-basis 2 x min : 1 x min startet ebenfalls 2 : 1.
+      Startgroesse und Zuwachs stehen im selben Verhaeltnis, also bleibt es immer genau 2 : 1.
+   3. Passt das kleine Element nicht mehr mit --split-min neben das grosse
+      (Container < 3 x --split-min + gap), bricht es um. Dann fuellen beide die volle Breite.
+   Mindestbreite aendern: --split-min am Eltern-Element ueberschreiben, z. B. style="--split-min: 12rem". */
+:root {
+    --split-min: var(--item-min); /* einheitliche Mindestbreite aller kleinen Elemente */
+}
+
+.split-large {
+    flex: 2 1 calc(var(--split-min) * 2);
+    min-width: min(var(--split-min), 100%);
+}
+
+.split-small {
+    flex: 1 1 var(--split-min);
+    min-width: min(var(--split-min), 100%);
 }
 
 .app-container {
@@ -270,26 +310,15 @@ h1, h2, h3, h4, h5, h6, p {
     font-size: var(--font-size-md);
     line-height: normal;
     color: var(--color-font-primary);
-    flex: 1 1 18rem;
-    min-width: 18rem;
 }
 
 .app-introduction-image {
-    flex: 0 1 30%;
-    width: 30%;
-    min-width: 18rem;
-    max-width: 100%;
+    /* Breite kommt aus .split-small, Obergrenze wie die Regler */
+    width: 100%;
+    max-width: var(--item-max);
     aspect-ratio: 3 / 2;
     height: auto;
     object-fit: cover;
-}
-
-@media (max-width: 42rem) {
-    .app-introduction-image {
-        flex-basis: 100%;
-        width: 100%;
-        min-width: 10rem;
-    }
 }
 
 /* Parameter slider */
@@ -392,7 +421,7 @@ body {
     width: 0.375rem;
     height: 0.375rem;
     margin-top: 0.3125rem; /* mittig zur ersten Label-Zeile */
-    border-radius: 50%;
+    border-radius: var(--radius-full);
     background: var(--color-control-track);
 }
 
@@ -409,14 +438,14 @@ body {
 .parameter-slider .irs--shiny .irs-bar {
     top: 0.3125rem; /* 5px */
     height: 0.25rem; /* 4px */
-    border-radius: 0.125rem;
+    border-radius: var(--radius-full);
 }
 
 .parameter-slider .irs--shiny .irs-handle {
     top: 0.125rem; /* 2px */
     width: 0.625rem; /* 10px */
     height: 0.625rem;
-    border-radius: 50%;
+    border-radius: var(--radius-full);
 }
 
 /* Zeile aus Label und Zahl (Figma: Frame 1) */
@@ -465,6 +494,7 @@ body {
 /* Animation: Platzhalter (Figma: 435 x 218, color/surface-placeholder, Padding 16px) */
 .animation-placeholder {
     width: 100%;
+    min-width: min(var(--item-min), 100%); /* wie Einfuehrungstext */
     aspect-ratio: 2 / 1;
     padding: var(--padding-md);
     background: var(--color-surface-placeholder);
@@ -487,19 +517,22 @@ body {
     flex: 0 0 3.375rem; /* 54px */
     width: 3.375rem;
     height: 3.375rem;
-    border-radius: 50%;
+    border-radius: var(--radius-full);
     background: var(--color-surface-placeholder);
 }
 
 .start-button-icon::after {
+    /* Play-Symbol mit runden Ecken (Figma: Polygon, Radius 4px). Form per SVG-Maske, Farbe per Token */
     content: "";
     position: absolute;
     top: 50%;
     left: 55%;
     transform: translate(-50%, -50%);
-    border-style: solid;
-    border-width: 1.125rem 0 1.125rem 2rem;
-    border-color: transparent transparent transparent var(--color-surface-muted);
+    width: 2rem;
+    height: 2.25rem;
+    background: var(--color-surface-muted);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 40'%3E%3Cpolygon points='4,6.8 27.76,20 4,33.2' fill='black' stroke='black' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 40'%3E%3Cpolygon points='4,6.8 27.76,20 4,33.2' fill='black' stroke='black' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .start-button:focus-visible {

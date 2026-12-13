@@ -11,32 +11,33 @@ read_gap_classes <- function(css_file = "www/style.css") {
 
 gap_classes <- read_gap_classes() #() => AUFRUF! Sofortige Ausführung beim Laden der App, damit die Klassen in den Layout-Funktionen verfügbar sind
 
-flex_row_div <- function(id, gap, ...) {
+#MY LAYOUT DIVs:
+FLEX_ROW_DIV <- function(id, gap, ...) {
     gap <- match.arg(gap, choices = gap_classes)
     tags$div(id = id, class = paste("flex-row", gap), ...)
 }
 
-flex_row_wrap_div <- function(id, gap, ...) {
+FLEX_ROW_WRAP_DIV <- function(id, gap, ...) {
     gap <- match.arg(gap, choices = gap_classes)
     tags$div(id = id, class = paste("flex-row-wrap", gap), ...)
 }
 
-flex_col_div <- function(id, gap, ...) {
+FLEX_COL_DIV <- function(id, gap, ...) {
     gap <- match.arg(gap, choices = gap_classes)
     tags$div(id = id, class = paste("flex-col", gap), ...)
 }
 
-flex_row_span <- function(gap, ..., id = NULL) {
+FLEX_ROW_SPAN <- function(gap, ..., id = NULL) {
     gap <- match.arg(gap, choices = gap_classes)
     tags$span(id = id, class = paste("flex-row", gap), ...)
 }
 
-flex_row_wrap_span <- function(gap, ..., id = NULL) {
+FLEX_ROW_WRAP_SPAN <- function(gap, ..., id = NULL) {
     gap <- match.arg(gap, choices = gap_classes)
     tags$span(id = id, class = paste("flex-row-wrap", gap), ...)
 }
 
-flex_col_span <- function(gap, ..., id = NULL) {
+FLEX_COL_SPAN <- function(gap, ..., id = NULL) {
     gap <- match.arg(gap, choices = gap_classes)
     tags$span(id = id, class = paste("flex-col", gap), ...)
 }
@@ -46,7 +47,7 @@ flex_col_span <- function(gap, ..., id = NULL) {
 # oben der Regler, darunter Markierungspunkt + Zeile aus Label und Zahl + Beschreibung.
 # Die IDs folgen dem Schema aus CONTROL_SLIDER, damit sync_CONTROL_SLIDER im Server greift.
 PARAMETER_ITEM <- function(number, componentId, label, description, value = 50, min = 0, max = 100) {
-    flex_col_div(
+    FLEX_COL_DIV(
         id = paste0("parameter-slider-", number),
         gap = "gap-compact", # Figma: 10px
         class = "parameter-slider wrap-item",
@@ -59,15 +60,15 @@ PARAMETER_ITEM <- function(number, componentId, label, description, value = 50, 
             ticks = FALSE,
             width = "100%"
         ),
-        flex_row_div(
+        FLEX_ROW_DIV(
             id = paste0("parameter-text-", number),
             gap = "gap-xs", # Figma: 6px, naechstes Token 4px
             tags$span(class = "parameter-marker"),
-            flex_col_div(
+            FLEX_COL_DIV(
                 id = paste0("parameter-text-wrapper-", number),
                 gap = "gap-xs", # Figma: 3px, naechstes Token 4px
                 class = "parameter-text",
-                flex_row_div(
+                FLEX_ROW_DIV(
                     id = paste0("parameter-heading-", number),
                     gap = "gap-xs", # Figma: 3px, naechstes Token 4px
                     p(label, class = "parameter-label"),
@@ -113,8 +114,8 @@ ui <- fluidPage(
         tags$link(rel = "stylesheet", type = "text/css", href = "style.css")
     ),
 
-    #app-header
-    flex_col_div(
+    #UI HEADER: Title & Description
+    FLEX_COL_DIV(
         id = "app-header",
         gap = "gap-xs",
         class = "pb-md",
@@ -122,29 +123,29 @@ ui <- fluidPage(
         p(default_texts$subtitle, class = "app-subtitle")
     ),
 
-    flex_row_wrap_div(
+    FLEX_ROW_WRAP_DIV(
         id = "app-introduction",
         gap = "gap-compact",
         class = "mb-xl",
-        p(default_texts$introduction, class = "app-introduction"),
-        img(src = "images/crowl.png", class = "app-introduction-image")
+        p(default_texts$introduction, class = "app-introduction split-large"),
+        img(src = "images/crowl.png", class = "app-introduction-image split-small")
     ),
 
-    #Animation: Platzhalter nach Figma-Frame "Krähe Animation". Der Tab-Switch Wellbeing/Skills folgt spaeter.
+    #ANIMATION: Platzhalter nach Figma-Frame "Krähe Animation". Der Tab-Switch Wellbeing/Skills folgt spaeter.
     div(
-        id = "app-animation",
+        id = "app-animation wrap-item",
         class = "animation-placeholder",
         role = "img",
         `aria-label` = default_texts$animation_label
     ),
 
-    #Controls
-    flex_col_div(
+    #CONTROLS: Parameter Sliders
+    FLEX_COL_DIV(
         id = "app-controls",
         gap = "gap-compact",
         class = "mt-md mb-md",
         h2(default_texts$parameter_heading, class = "visually-hidden"),
-        flex_row_wrap_div(
+        FLEX_ROW_WRAP_DIV(
             id = "parameter-sliders",
             gap = "gap-md", # Figma: 16px
             PARAMETER_ITEM(1, "Parameter1", default_texts$individuals_label, default_texts$parameter_1_instruction),
@@ -153,7 +154,7 @@ ui <- fluidPage(
         )
     ),
 
-    #Start: Platzhalter nach Figma-Komponente "flex-row flex-wrap" (Button mit Play-Symbol)
+    #START: Platzhalter nach Figma-Komponente "flex-row flex-wrap" (Button mit Play-Symbol)
     tags$button(
         id = "start-simulation",
         type = "button",
