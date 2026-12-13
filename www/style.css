@@ -922,3 +922,19 @@ body {
 #playback-controls {
     width: min(calc(var(--item-min) * 1.5), 100%);
 }
+
+/* [Claude] STARTWERT-MARKIERUNG auf den Reglerspuren (Element setzt www/crow_controls.js,
+   inline left = Startwert in px). Kleiner senkrechter Strich in Linien-Optik ueber die volle
+   Reglerhoehe (14px), mittig auf dem Startwert. Liegt unter dem Griff (z-index), damit der Griff
+   beim Ziehen darueber gleitet. */
+.slider-start-mark {
+    position: absolute;
+    top: 0;
+    width: var(--stroke-thick);   /* 2px */
+    height: 0.875rem;             /* 14px = Reglerhoehe */
+    transform: translateX(-50%);
+    border-radius: var(--radius-full);
+    background: var(--color-font-primary);
+    pointer-events: none;         /* Klicks gehen an Spur und Griff */
+    z-index: 1;
+}
