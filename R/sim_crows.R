@@ -34,8 +34,11 @@
 #   - Hilfe kommt am selben Tag wie der Schock, kann also noch retten.
 #   - Wer heute lernt, hilft ab morgen. Wissen geht nicht verloren.
 #   - Keine Trittbrettfahrer, keine Bewegung, keine Geburten.
-#   - Wohlbefinden wird nur über Lebende gemittelt, die Überlebensrate wird
-#     getrennt ausgewiesen (gegen Survivorship Bias).
+#   - Alle Kennzahlen beziehen sich auf die Startpopulation (Tote zählen mit
+#     Energie 0 und als nicht kundig). So bleiben die Kurven auch beim
+#     Aussterben ehrlich und vergleichbar: kundig <= überlebend <= 1.
+#   - Ist der Anteil Kundige > 0, gibt es mindestens eine Kundige (sonst
+#     würden z. B. 4 % von 10 Krähen auf 0 abgerundet).
 #   - Alle Zahlenwerte sind plausible Setzungen, nicht empirisch kalibriert.
 #
 # Nur Base R, damit die App auch in Shinylive (webR) läuft.
@@ -128,20 +131,20 @@ help_and_learn <- function(energy, skilled, alive, neighbours, params) {
 #'   energy   Matrix [Tag 0..n_days, Krähe], NA = tot
 #'   skilled  Matrix [Tag 0..n_days, Krähe], TRUE = kundig
 #'   helps    Liste je Tag: data.frame(from, to) der Hilfen dieses Tages
-#'   summary  data.frame je Tag: day, alive, mean_energy, share_skilled, n_helps
+#'   summary  data.frame je Tag: day, alive, energy, skilled_alive, n_helps
 #'   params   die verwendeten Parameter
 sim_crows <- function(params = list(), seed = 1) {
     params <- modifyList(crow_defaults(), params)
     set.seed(seed)
 
-    n <- max(1, round(params$n_crows))
+    n <- max(0, round(params$n_crows))   # 0 ist erlaubt: leeres Feld
     n_days <- params$n_days
 
     # Startzustand: alle gesund, Kundige zufällig verteilt
     x <- runif(n)
     y <- runif(n)
     energy <- runif(n, params$start_energy[1], params$start_energy[2])
-    skilled <- sample(seq_len(n) <= round(params$share_skilled * n))
+    skilled <- sample(seq_len(n) <= count_skilled(params$share_skilled, n))
     alive <- rep(TRUE, n)
 
     # Nachbarschaft einmal berechnen, weil sich die Positionen nicht ändern
@@ -178,18 +181,36 @@ sim_crows <- function(params = list(), seed = 1) {
 }
 
 
-#' [Claude] Kennzahlen je Tag. Mittelwerte nur über Lebende; sind alle tot, NA.
+#' [Claude] Anzahl Kundiger zu Beginn: gerundet, aber mindestens 1, wenn der
+#' Anteil > 0 ist, und höchstens n.
+count_skilled <- function(share, n) {
+    if (share <= 0) return(0)
+    min(n, max(1, round(share * n)))
+}
+
+
+#' [Claude] Kennzahlen je Tag, alle als Anteil der Startpopulation (0..1).
+#' Nenner ist immer n (nie die Zahl der Lebenden), damit nichts durch 0
+#' geteilt wird und die Kurven beim Aussterben auf 0 fallen statt abzubrechen.
+#'   alive          Anteil Überlebende
+#'   energy         Ø Energie über alle Krähen, Tote zählen mit 0
+#'   skilled_alive  Anteil, der lebt UND kundig ist
+#'   n_helps        Zahl der Hilfen an diesem Tag
 summarise_days <- function(energy_hist, skilled_hist, helps_hist) {
+    n <- max(1, ncol(energy_hist))   # bei 0 Krähen durch 1 teilen: alle Anteile 0
     alive_hist <- !is.na(energy_hist)
-    n_alive <- rowSums(alive_hist)
-    mean_over_alive <- function(values) {
-        ifelse(n_alive > 0, values / pmax(n_alive, 1), NA_real_)
-    }
     data.frame(
         day           = seq_len(nrow(energy_hist)) - 1,
-        alive         = n_alive / ncol(energy_hist),                       # Überlebensrate
-        mean_energy   = mean_over_alive(rowSums(energy_hist, na.rm = TRUE)),
-        share_skilled = mean_over_alive(rowSums(skilled_hist & alive_hist)),
+        alive         = rowSums(alive_hist) / n,
+        energy        = rowSums(energy_hist, na.rm = TRUE) / n,
+        skilled_alive = rowSums(skilled_hist & alive_hist) / n,
         n_helps       = vapply(helps_hist, nrow, integer(1))
     )
+}
+
+
+#' [Claude] Tag, an dem die letzte Krähe stirbt, oder NA, wenn welche überleben.
+extinction_day <- function(summary) {
+    gone <- summary$day[summary$alive == 0]
+    if (length(gone) == 0) NA_integer_ else min(gone)
 }

@@ -138,8 +138,48 @@ default_texts <- list(
     speed_label = "Geschwindigkeit (Tage/s)",
     speed_instruction = "Wie viele Simulationstage pro Sekunde abgespielt werden. Wirkt auch während der Animation.",
     animation_label = "Animation der Krähenpopulation: Punkte sind Krähen, Linien sind Hilfen",
-    start_label = "Starte die Simulation"
+    start_label = "Starte die Simulation",
+    # [Claude] Hintergrund zum Modell (unter dem Einführungstext). Jeder Eintrag: Stichwort + Erklärung.
+    background_heading = "Zum Modell",
+    background = list(
+        list(term = "Modell",
+             text = "Ein eigenes agentenbasiertes Minimalmodell: Jede Krähe ist ein Agent mit Position, Energie und Wissen. Angelehnt an das Datenblatt „Kooperative Raben (ABM + erlernte Kompetenzen)“, nicht mit Felddaten kalibriert. Es zeigt Mechanismen, keine Vorhersagen."),
+        list(term = "Kundig",
+             text = "Die Krähe kennt eine Form der Unterstützung, etwa Futter teilen, eine geschwächte Nachbarin bewachen oder sie nach einem Konflikt beruhigen. Kundige helfen erschöpften Nachbarinnen; wer dabei zusieht, kann es lernen."),
+        list(term = "Schockrisiko",
+             text = "Wahrscheinlichkeit pro Tag für ein Ereignis, das viel Kraft kostet: Krankheit, Verletzung (z. B. durch Greifvögel oder Verkehr), ein Kälteeinbruch oder ein Tag ohne Futter."),
+        list(term = "Energie",
+             text = "Grob die körperliche Verfassung, wie man sie an Futterzustand, Fettreserven, Gefieder und Aktivität ablesen würde. 1 = voll fit, 0 = tot.")
+    ),
+    # [Claude] Forschungsbezüge, per Websuche geprüft (13.12.2026)
+    background_sources_intro = "Bezüge aus der Forschung: Rabenvögel lernen sozial und reagieren auf Not anderer.",
+    background_sources = list(
+        list(label = "Cornell, Marzluff & Pecoraro (2012): Amerikanerkrähen geben Wissen über gefährliche Menschen weiter. Proc. R. Soc. B",
+             url = "https://pmc.ncbi.nlm.nih.gov/articles/PMC3234554/"),
+        list(label = "Fraser & Bugnyar (2010): Kolkraben trösten Artgenossen nach Konflikten. PLoS ONE",
+             url = "https://pmc.ncbi.nlm.nih.gov/articles/PMC2868892/")
+    )
 )
+
+# [Claude] Hintergrund-Block aus default_texts bauen: Überschrift, Stichwort-Liste, Quellen
+MODEL_BACKGROUND <- function(texts) {
+    FLEX_COL_DIV(
+        id = "model-background",
+        gap = "gap-sm",
+        h2(texts$background_heading, class = "parameter-label"),
+        lapply(texts$background, function(entry) {
+            p(class = "parameter-description",
+              tags$strong(entry$term), " ", entry$text)
+        }),
+        p(texts$background_sources_intro, class = "parameter-description"),
+        tags$ul(
+            class = "parameter-description",
+            lapply(texts$background_sources, function(source) {
+                tags$li(tags$a(href = source$url, target = "_blank", rel = "noopener", source$label))
+            })
+        )
+    )
+}
 
 #Layout Function for the UI. We use a fluidPage layout, which is a flexible layout that adapts to the size of the browser window. We use a custom CSS file to style the app. The CSS file is located in the www folder and is called style.css. The CSS file is included in the app using the tags$head() function.
 ui <- fluidPage(
@@ -164,7 +204,14 @@ ui <- fluidPage(
         id = "app-introduction",
         gap = "gap-xl",
         class = "mb-xl",
-        p(default_texts$introduction, class = "app-introduction split-large"),
+        # [Claude] Einführung und Modell-Hintergrund gemeinsam in der großen Spalte
+        FLEX_COL_DIV(
+            id = "app-introduction-text",
+            gap = "gap-md",
+            class = "split-large",
+            p(default_texts$introduction, class = "app-introduction"),
+            MODEL_BACKGROUND(default_texts)
+        ),
         img(src = "images/crowl.png", class = "app-introduction-image split-small")
     ),
 
