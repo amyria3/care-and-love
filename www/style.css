@@ -460,6 +460,17 @@ body {
 #parameter-text-1 .parameter-marker { background: var(--color-data-unskilled); }
 #parameter-text-2 .parameter-marker { background: var(--color-data-skilled); }
 
+/* [Claude] Regler ohne eigene Datenfarbe (z. B. Schockrisiko) zeigen keinen Punkt (Daria: "keine Farbe, auch kein Kreis").
+   visibility: hidden statt display: none: Der Platz bleibt, die Texte aller Regler stehen weiter buendig. */
+.parameter-marker {
+    visibility: hidden;
+}
+
+#parameter-text-1 .parameter-marker,
+#parameter-text-2 .parameter-marker {
+    visibility: visible;
+}
+
 /* [Claude] Legenden-Markierungen als Klassen (Ersatz fuer die Inline-Stile in legend_marker()).
    Form:  .legend-marker--dot | --cross | --line
    Farbe: .legend-marker--skilled | --unskilled | --survivors
