@@ -904,3 +904,10 @@ body {
     width: var(--size-2);   /* 8px */
     height: var(--size-2);
 }
+
+/* [Claude] Abspiel-Gruppe unter der Legende, linksbuendig.
+   Feste, schmale Breite statt 100% (ueberschreibt .flex-col > *), damit der Geschwindigkeitsregler
+   kompakt bleibt und nicht ueber die ganze Animationsbreite laeuft. 1,5 x --item-min = 21rem (336px). */
+#playback-controls {
+    width: min(calc(var(--item-min) * 1.5), 100%);
+}

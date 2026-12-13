@@ -192,34 +192,13 @@ ui <- fluidPage(
                 plotOutput("crow_plot", width = "100%", height = "auto"),
                 # [Claude] Legende als HTML unter der Grafik, im Stil der Regler-Markierungen
                 uiOutput("crow_legend")
-            )
-        ),
-
-        #CONTROLS: Parameter Sliders
-        FLEX_COL_DIV(
-            id = "app-controls",
-            gap = "gap-compact",
-            class = "split-small",
-            h2(default_texts$parameter_heading, class = "visually-hidden"),
-            FLEX_ROW_WRAP_DIV(
-                id = "parameter-sliders",
-                gap = "gap-md", # Figma: 16px
-                # [Claude] Wertebereiche aus CROW_SLIDERS (oben in dieser Datei)
-                PARAMETER_ITEM(1, "Parameter1", default_texts$individuals_label, default_texts$parameter_1_instruction,
-                               value = CROW_SLIDERS$n_crows$value, min = CROW_SLIDERS$n_crows$min, max = CROW_SLIDERS$n_crows$max),
-                PARAMETER_ITEM(2, "Parameter2", default_texts$parameter_2_label, default_texts$parameter_2_instruction,
-                               value = CROW_SLIDERS$share_skilled$value, min = CROW_SLIDERS$share_skilled$min, max = CROW_SLIDERS$share_skilled$max),
-                PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction,
-                               value = CROW_SLIDERS$p_shock$value, min = CROW_SLIDERS$p_shock$min, max = CROW_SLIDERS$p_shock$max)
-                # [Claude] Der Geschwindigkeitsregler ist kein Modellparameter mehr, er steht jetzt unten
-                # in der Abspiel-Gruppe (#playback-controls). Seine IDs bleiben gleich.
             ),
-            # [Claude] ABSPIEL-GRUPPE: getrennt von den Modellparametern, unten in der Spalte (mt-auto).
-            # Reihenfolge wie im Figma-Design: Start/Pause/Stopp-Button links, darunter die Geschwindigkeit.
+            # [Claude] ABSPIEL-GRUPPE: getrennt von den Modellparametern.
+            # Steht unter der Legende in der linken Spalte, linksbuendig (Daria). Button oben, darunter die Geschwindigkeit.
             FLEX_COL_DIV(
                 id = "playback-controls",
                 gap = "gap-md",
-                class = "mt-auto pt-lg",
+                class = "pt-lg self-start",
                 #START: Button nach Figma-Komponente "flex-row flex-wrap" (Zustaende per CSS-Klasse, siehe style.css)
                 tags$button(
                     id = "start-simulation",
@@ -264,6 +243,27 @@ ui <- fluidPage(
                         )
                     )
                 )
+            )
+        ),
+
+        #CONTROLS: Parameter Sliders
+        FLEX_COL_DIV(
+            id = "app-controls",
+            gap = "gap-compact",
+            class = "split-small",
+            h2(default_texts$parameter_heading, class = "visually-hidden"),
+            FLEX_ROW_WRAP_DIV(
+                id = "parameter-sliders",
+                gap = "gap-md", # Figma: 16px
+                # [Claude] Wertebereiche aus CROW_SLIDERS (oben in dieser Datei)
+                PARAMETER_ITEM(1, "Parameter1", default_texts$individuals_label, default_texts$parameter_1_instruction,
+                               value = CROW_SLIDERS$n_crows$value, min = CROW_SLIDERS$n_crows$min, max = CROW_SLIDERS$n_crows$max),
+                PARAMETER_ITEM(2, "Parameter2", default_texts$parameter_2_label, default_texts$parameter_2_instruction,
+                               value = CROW_SLIDERS$share_skilled$value, min = CROW_SLIDERS$share_skilled$min, max = CROW_SLIDERS$share_skilled$max),
+                PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction,
+                               value = CROW_SLIDERS$p_shock$value, min = CROW_SLIDERS$p_shock$min, max = CROW_SLIDERS$p_shock$max)
+                # [Claude] Der Geschwindigkeitsregler ist kein Modellparameter mehr, er steht jetzt unten
+                # in der Abspiel-Gruppe (#playback-controls). Seine IDs bleiben gleich.
             )
         ),
     ),
