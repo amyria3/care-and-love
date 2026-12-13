@@ -131,26 +131,33 @@ ui <- fluidPage(
         img(src = "images/crowl.png", class = "app-introduction-image split-small")
     ),
 
-    #ANIMATION: Platzhalter nach Figma-Frame "Krähe Animation". Der Tab-Switch Wellbeing/Skills folgt spaeter.
-    div(
-        id = "app-animation wrap-item",
-        class = "animation-placeholder",
-        role = "img",
-        `aria-label` = default_texts$animation_label
-    ),
+    #ANIMATION + CONTROLS: gleiches Muster wie die Einfuehrung (split-large 2/3 + split-small 1/3, bricht unter 3 x --split-min um)
+    FLEX_ROW_WRAP_DIV(
+        id = "app-simulation",
+        gap = "gap-md",
+        class = "mb-md",
 
-    #CONTROLS: Parameter Sliders
-    FLEX_COL_DIV(
-        id = "app-controls",
-        gap = "gap-compact",
-        class = "mt-md mb-md",
-        h2(default_texts$parameter_heading, class = "visually-hidden"),
-        FLEX_ROW_WRAP_DIV(
-            id = "parameter-sliders",
-            gap = "gap-md", # Figma: 16px
-            PARAMETER_ITEM(1, "Parameter1", default_texts$individuals_label, default_texts$parameter_1_instruction),
-            PARAMETER_ITEM(2, "Parameter2", default_texts$parameter_2_label, default_texts$parameter_2_instruction),
-            PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction)
+        #ANIMATION: Platzhalter nach Figma-Frame "Krähe Animation". Der Tab-Switch Wellbeing/Skills folgt spaeter.
+        div(
+            id = "app-animation",
+            class = "animation-placeholder split-large",
+            role = "img",
+            `aria-label` = default_texts$animation_label
+        ),
+
+        #CONTROLS: Parameter Sliders
+        FLEX_COL_DIV(
+            id = "app-controls",
+            gap = "gap-compact",
+            class = "split-small",
+            h2(default_texts$parameter_heading, class = "visually-hidden"),
+            FLEX_ROW_WRAP_DIV(
+                id = "parameter-sliders",
+                gap = "gap-md", # Figma: 16px
+                PARAMETER_ITEM(1, "Parameter1", default_texts$individuals_label, default_texts$parameter_1_instruction),
+                PARAMETER_ITEM(2, "Parameter2", default_texts$parameter_2_label, default_texts$parameter_2_instruction),
+                PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction)
+            )
         )
     ),
 
