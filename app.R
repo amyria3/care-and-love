@@ -106,6 +106,9 @@ default_texts <- list(
     individuals_label = "Anzahl der Individuen",
     parameter_2_label = "Anteil Kundige (%)",
     parameter_3_label = "Schockrisiko (%)",
+    # [Claude] Vierter Regler: Abspielgeschwindigkeit der Animation
+    speed_label = "Geschwindigkeit (Tage/s)",
+    speed_instruction = "Wie viele Simulationstage pro Sekunde abgespielt werden. Wirkt auch während der Animation.",
     animation_label = "Animation der Krähenpopulation: Punkte sind Krähen, Linien sind Hilfen",
     start_label = "Starte die Simulation"
 )
@@ -115,7 +118,15 @@ ui <- fluidPage(
     class = "flex-col app-container gap-md",
 
     tags$head(
-        tags$link(rel = "stylesheet", type = "text/css", href = "style.css")
+        tags$link(rel = "stylesheet", type = "text/css", href = "style.css"),
+        # [Claude] Shiny misst die Breite der Grafik beim Verbinden, teils bevor CSS und
+        # Bilder fertig geladen sind (dann ist die Grafik zu breit). Ein künstliches
+        # resize-Ereignis nach dem Laden lässt Shiny neu messen und neu zeichnen.
+        tags$script(HTML("
+            function remeasure() { $(window).trigger('resize'); }
+            $(document).on('shiny:connected', function() { setTimeout(remeasure, 300); });
+            $(window).on('load', remeasure);
+        "))
     ),
 
     #UI HEADER: Title & Description
@@ -176,7 +187,9 @@ ui <- fluidPage(
                 # [Claude] Wertebereiche passend zum Modell: N 10-100, Kundige 0-100 %, Schockrisiko 0-30 %
                 PARAMETER_ITEM(1, "Parameter1", default_texts$individuals_label, default_texts$parameter_1_instruction, value = 40, min = 10, max = 100),
                 PARAMETER_ITEM(2, "Parameter2", default_texts$parameter_2_label, default_texts$parameter_2_instruction, value = 10, min = 0, max = 100),
-                PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction, value = 8, min = 0, max = 30)
+                PARAMETER_ITEM(3, "Parameter3", default_texts$parameter_3_label, default_texts$parameter_3_instruction, value = 8, min = 0, max = 30),
+                # [Claude] Geschwindigkeit: 1-30 Tage pro Sekunde, Start bei 7 (ca. 15 s für 100 Tage)
+                PARAMETER_ITEM(4, "Parameter4", default_texts$speed_label, default_texts$speed_instruction, value = 7, min = 1, max = 30)
             ),
             #START: Platzhalter nach Figma-Komponente "flex-row flex-wrap" (Button mit Play-Symbol)
             tags$button(
@@ -206,6 +219,7 @@ server <- function(input, output, session) {
     sync_CONTROL_SLIDER("Parameter1")
     sync_CONTROL_SLIDER("Parameter2")
     sync_CONTROL_SLIDER("Parameter3")
+    sync_CONTROL_SLIDER("Parameter4") # [Claude] Geschwindigkeitsregler
 
     # =========================================================================
     # [Claude] Simulation und Animation (Code von Claude, 13.12.2026)
@@ -222,27 +236,57 @@ server <- function(input, output, session) {
         )
     }
 
-    # [Claude] Zustand: das aktuelle Simulationsergebnis und der angezeigte Tag
-    sim <- reactiveVal(sim_crows(list(n_crows = 40, share_skilled = 0.10, p_shock = 0.08), seed = 1))
+    # [Claude] Zustand: das aktuelle Simulationsergebnis, der angezeigte Tag,
+    # ob gerade abgespielt wird, und der Zufallsstartwert (seed) des Laufs.
+    seed <- reactiveVal(1)
+    sim <- reactiveVal(sim_crows(list(), seed = 1))
     day <- reactiveVal(0)
     running <- reactiveVal(FALSE)
 
-    # [Claude] Start-Button: neuen Lauf mit den aktuellen Reglern rechnen
-    # (der ganze Lauf dauert Millisekunden) und die Animation bei Tag 0 starten.
-    # Der Seed ist die Klickzahl: jeder Klick ein neuer, aber wiederholbarer Lauf.
+    # [Claude] Modellregler gebündelt und entprellt: erst 300 ms nach der
+    # letzten Bewegung wird neu gerechnet, nicht bei jedem Zwischenwert.
+    model_params <- debounce(reactive(current_params()), 300)
+
+    # [Claude] Vorschau: Jede Änderung an N, Anteil Kundige oder Schockrisiko
+    # rechnet sofort einen neuen Lauf und zeigt Tag 0. Eine laufende
+    # Animation stoppt dabei, weil sie zu den alten Werten gehört.
+    observeEvent(model_params(), {
+        sim(sim_crows(model_params(), seed = seed()))
+        day(0)
+        running(FALSE)
+    })
+
+    # [Claude] Start-Button: spielt den angezeigten Lauf ab. Wurde er schon
+    # (teilweise) abgespielt, gibt es vorher einen neuen Zufallslauf mit
+    # denselben Reglerwerten, damit jeder weitere Klick etwas Neues zeigt.
     observeEvent(input$`start-simulation`, {
-        sim(sim_crows(current_params(), seed = input$`start-simulation`))
+        if (day() > 0) {
+            seed(seed() + 1)
+            sim(sim_crows(model_params(), seed = seed()))
+        }
         day(0)
         running(TRUE)
     })
 
-    # [Claude] Animation: solange running, alle 150 ms einen Tag weiterschalten
+    # [Claude] Animation: solange running, nach jeder Pause weiterschalten.
+    # Pro Bild mindestens 250 ms Pause, weil R in Shinylive (webR) langsamer
+    # zeichnet. Ist die Wunschgeschwindigkeit höher, springt ein Bild mehrere
+    # Tage weiter, statt die Pause zu verkürzen.
+    #   Pause  = max(250 ms, 1000 / Tage pro Sekunde)
+    #   Sprung = Tage pro Sekunde * Pause in Sekunden (mindestens 1 Tag)
+    # Weil input$Parameter4_sliderInputId hier gelesen wird, greift eine neue
+    # Geschwindigkeit sofort, auch mitten in der Animation.
     observe({
         req(running())
-        invalidateLater(150)
+        speed <- input$Parameter4_sliderInputId
+        if (is.null(speed) || is.na(speed) || speed <= 0) speed <- 7
+        pause_ms <- max(250, 1000 / speed)
+        days_per_frame <- max(1, round(speed * pause_ms / 1000))
+        invalidateLater(round(pause_ms))
         isolate({
-            if (day() < sim()$params$n_days) {
-                day(day() + 1)
+            n_days <- sim()$params$n_days
+            if (day() < n_days) {
+                day(min(day() + days_per_frame, n_days))
             } else {
                 running(FALSE)
             }

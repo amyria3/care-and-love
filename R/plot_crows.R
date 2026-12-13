@@ -35,7 +35,7 @@ plot_crows <- function(sim, day, view = "Wellbeing") {
         col.lab = col$ink, family = "sans", cex = 1)
 
     # --- Feld ----------------------------------------------------------------
-    par(mar = c(1, 1, 2, 1))
+    par(mar = c(3, 1, 2, 1))  # [Claude] unten Platz für die Legende
     plot(NA, xlim = c(0, 1), ylim = c(0, 1), asp = 1, axes = FALSE,
          xlab = "", ylab = "")
     title(main = paste("Tag", day), adj = 0, font.main = 1, cex.main = 1)
@@ -59,6 +59,23 @@ plot_crows <- function(sim, day, view = "Wellbeing") {
     }
     points(sim$x[alive], sim$y[alive], pch = 21, cex = 2.2,
            bg = fill[alive], col = col$ink)
+
+    # [Claude] Legende unter dem Feld: erklärt Farben, Kreuz und Linie.
+    # xpd = NA erlaubt das Zeichnen außerhalb der Plotfläche.
+    if (view == "Skills") {
+        labels <- c("kundig", "unkundig")
+    } else {
+        labels <- c("viel Energie", "wenig Energie")
+    }
+    legend(x = 0.5, y = -0.04, xjust = 0.5, yjust = 1, xpd = NA, horiz = TRUE,
+           bty = "n", cex = 0.9,
+           legend = c(labels, "tot", "Hilfe heute"),
+           pch    = c(21, 21, 4, NA),
+           pt.bg  = c(col$accent, col$ink, NA, NA),
+           pt.cex = c(1.6, 1.6, 1.2, NA),
+           lty    = c(NA, NA, NA, 1),
+           lwd    = c(NA, NA, 1.5, 2),
+           col    = c(col$ink, col$ink, col$ink, col$light))
 
     # --- Verlauf -------------------------------------------------------------
     par(mar = c(3, 3, 2, 1), mgp = c(1.8, 0.5, 0), tcl = -0.3)
