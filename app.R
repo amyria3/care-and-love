@@ -28,8 +28,13 @@ START_BUTTON_STATES <- list(
                    aria = "Simulation starten"),
     running = list(cls = "start-button--running", label = "Pausiere Simulation",
                    aria = "Simulation pausieren"),
-    paused  = list(cls = "start-button--paused",  label = "Starte Simulation neu",
-                   aria = "Simulation fortsetzen; linke Hälfte oder Escape stoppt und setzt auf Tag 0 zurück")
+    # [Claude] Eigener Text für Pause (Daria, 14.12.): Play setzt hier fort, startet nicht neu
+    paused  = list(cls = "start-button--paused",  label = "Setze Simulation fort",
+                   aria = "Simulation fortsetzen; linke Hälfte oder Escape stoppt und setzt auf Tag 0 zurück"),
+    # Nach dem letzten Tag: gleiche Figma-Variante wie pausiert (Active=True, Paused=True),
+    # Play startet einen neuen Zufallslauf, Stopp geht zurück auf Tag 0.
+    finished = list(cls = "start-button--paused", label = "Starte Simulation neu",
+                    aria = "Neuen Lauf starten; linke Hälfte oder Escape setzt auf Tag 0 zurück")
 )
 
 #CUSTOM (MY) LAYOUT:
@@ -372,7 +377,7 @@ server <- function(input, output, session) {
     seed <- reactiveVal(1)           # Zufallsstartwert des angezeigten Laufs
     sim <- reactiveVal(NULL)         # Ergebnis von sim_crows()
     day <- reactiveVal(0)            # angezeigter Tag
-    mode <- reactiveVal("idle")      # "idle", "running" oder "paused"
+    mode <- reactiveVal("idle")      # "idle", "running", "paused" oder "finished"
     start_params <- reactiveVal(NULL) # Reglerwerte, mit denen der Lauf startet
 
     set_mode <- function(new_mode) {
@@ -470,25 +475,28 @@ server <- function(input, output, session) {
     })
 
     # [Claude] Start-Button als Zustandsautomat (Klicks kommen aus www/crow_controls.js)
-    #   idle    + Klick  -> running  (nach einem fertigen Lauf: neuer Zufallslauf)
-    #   running + Klick  -> paused
-    #   paused  + Play   -> running  (macht am selben Tag weiter)
-    #   paused  + Stopp  -> idle     (Tag 0, Regler zurück auf die Startwerte)
+    #   idle     + Klick  -> running  (war der Lauf schon gezeigt: neuer Zufallslauf)
+    #   running  + Klick  -> paused
+    #   paused   + Play   -> running  (macht am selben Tag weiter)
+    #   finished + Play   -> running  (neuer Zufallslauf mit denselben Startwerten)
+    #   paused/finished + Stopp -> idle (Tag 0, Regler zurück auf die Startwerte)
+    start_new_random_run <- function() {
+        seed(seed() + 1)
+        show_new_run()
+    }
+
     observeEvent(input$start_button, {
         action <- input$start_button
         current <- mode()
-        if (current == "idle") {
-            if (day() > 0) {
-                seed(seed() + 1)
-                show_new_run()
-            }
-            set_mode("running")
-        } else if (current == "running") {
+        if (current == "running") {
             set_mode("paused")
-        } else if (action == "stop") {
+        } else if (current %in% c("paused", "finished") && action == "stop") {
             day(0)
             set_mode("idle")
-        } else {
+        } else if (current == "paused") {
+            set_mode("running")
+        } else {                                  # idle oder finished
+            if (day() > 0) start_new_random_run()
             set_mode("running")
         }
     })
@@ -498,8 +506,8 @@ server <- function(input, output, session) {
     #   Sprung = Tage pro Sekunde * Pause in Sekunden, mindestens 1 Tag
     # Hohe Geschwindigkeit überspringt also Tage, statt die Pause zu verkürzen.
     # Weil der Geschwindigkeitsregler hier gelesen wird, wirkt er sofort.
-    # Am letzten Tag geht der Button zurück in den Grundzustand; die Regler
-    # zeigen dann den Endstand, die Markierung den Startwert.
+    # Am letzten Tag zeigt der Button "Starte Simulation neu" (finished); die
+    # Regler zeigen dann den Endstand, die Markierung den Startwert.
     observe({
         req(mode() == "running")
         speed <- max(CROW_SLIDERS$speed$min, slider_value("Parameter4_sliderInputId", CROW_SLIDERS$speed))
@@ -512,7 +520,7 @@ server <- function(input, output, session) {
             if (day() < last_day) {
                 day(min(day() + days_per_frame, last_day))
             } else {
-                set_mode("idle")
+                set_mode("finished")
             }
         })
     })
